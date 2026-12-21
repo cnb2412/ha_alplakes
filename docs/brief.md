@@ -1,7 +1,7 @@
 # Product Brief: HA Alplakes
 
 ## Problem statement
-Home Assistant users who live near or swim in Swiss and Alpine lakes have no easy way to see the lake's water temperature in their smart home. Alplakes (Eawag) publishes this data on its website. Getting it into Home Assistant today means building it by hand (REST/scrape templates), which is fragile and out of reach for most users. So the water temperature can't be put on dashboards or used in automations or notifications, for example "the lake is above 20 °C".
+Home Assistant users who live near or swim in Swiss and Alpine lakes have no easy way to see the lake's water temperature in their smart home. Alplakes (Eawag) publishes this data on its website. The values are computed by lake models; they are not readings from measuring stations. Getting it into Home Assistant today means building it by hand (REST/scrape templates), which is fragile and out of reach for most users. So the water temperature can't be put on dashboards or used in automations or notifications, for example "the lake is above 20 °C".
 
 ## Target users
 - **Lake swimmer / outdoor enthusiast**: lives near a lake covered by Alplakes. Wants to see at a glance on the dashboard whether swimming is pleasant today. Not a developer, installs integrations through HACS and the UI.
@@ -33,10 +33,17 @@ Home Assistant users who live near or swim in Swiss and Alpine lakes have no eas
 ## Constraints & assumptions
 - Distributed as a HACS custom integration in a public repository.
 - Maintenance is best effort; no deadline.
-- Must stay within Alplakes' terms of use and give whatever attribution they require. *(Not checked yet.)*
-- Assumption: Alplakes provides a free, publicly reachable programmatic interface without user accounts. *(Not checked yet: the API docs host did not resolve on 2026-12-21.)*
-- Assumption: the temperature values are mostly model-based (simulation) rather than measured. *(Not checked yet.)*
-- Assumption: data updates no more than a few times a day, so polling more often adds no value and puts load on a public research service.
+- **The data is simulated, not measured.** Alplakes serves model output (3D models for some lakes, a 1D model for about 140 lakes) and satellite products. It does not serve direct in-situ measurements. The temperature is a model estimate for the lake, not a reading at a beach. Users must be told this in the documentation.
+- **Accuracy varies by lake and model.** Alplakes checks its models against measuring stations at about 30 lakes. Its website shows the error (RMSE) per lake and model, rated good below 1 °C, moderate from 1 to 2 °C and poor from 2 °C. For lakes without a reference station, accuracy is unknown. Forecast uncertainty grows with lead time (not relevant while only the current value is in scope). The documentation should state this; specific per-lake figures were not gathered (2026-12-21).
+- **License: CC BY 4.0.** Use and redistribution are allowed, including commercially, with credit to Alplakes. Suggested attribution: "Data: Alplakes, Eawag (CC BY 4.0)". The integration must show this attribution. Alplakes explicitly welcomes third-party applications built on the data.
+- **Fair use and rate limits.** The public API needs no account or key. It is rate limited per client and answers HTTP 429 when requests come too often. Clients must:
+  - request only the data they need,
+  - cache responses,
+  - not poll more often than the data is updated,
+  - identify themselves with a descriptive User-Agent that names the app and a contact. The contact is the project's public repository URL. Clients with generic User-Agents may be blocked without notice.
+- **Update frequency.** The models run once each morning, so one useful update per day is expected.
+- **No availability guarantee.** Alplakes provides the API "as is" and warns about intermittent downtime. The integration has to cope with outages.
+- API changes are announced on an Eawag mailing list; the maintainer should subscribe.
 - Must comply with HACS default-store requirements and Home Assistant integration conventions.
 
 ## Success metrics
@@ -46,9 +53,9 @@ Home Assistant users who live near or swim in Swiss and Alpine lakes have no eas
 - Sensor availability ≥ 99 % across a season, as long as Alplakes itself is available.
 
 ## Open questions
-- Is the data modelled or measured, and should the sensor name or documentation say so?
-- What do the license and attribution requirements say about redistributing the data through a third-party integration?
-- Are there rate limits, and is an API key needed?
-- What does "representative value for a lake" mean when Alplakes offers several (lake-wide mean, a specific reference point, multiple basins)? Resolve this in the spec.
+- What does "representative value for a lake" mean when Alplakes offers several (lake-wide mean, a specific reference point, multiple basins, different models for the same lake)? Resolve this in the spec.
+- Which model should be used when a lake is covered by more than one?
 - How should the integration behave out of season, or when no current data is available?
-- Should the project contact Eawag/Alplakes, for courtesy or permission?
+- Should the per-lake model accuracy be shown in the documentation, and can it be obtained in a stable way?
+
+Resolved on 2026-12-21 from the Alplakes downloads page and API description: data origin (simulated), license (CC BY 4.0), rate limits and API key (no key, rate limited, User-Agent required), contacting Eawag (not required for use; joining the mailing list is recommended).
