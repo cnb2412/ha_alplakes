@@ -1,5 +1,7 @@
 # Product Brief: HA Alplakes
 
+Status: Approved | Date: 2026-12-21
+
 ## Problem statement
 Home Assistant users who live near or swim in Swiss and Alpine lakes have no easy way to see the lake's water temperature in their smart home. Alplakes (Eawag) publishes this data on its website. The values are computed by lake models; they are not readings from measuring stations. Getting it into Home Assistant today means building it by hand (REST/scrape templates), which is fragile and out of reach for most users. So the water temperature can't be put on dashboards or used in automations or notifications, for example "the lake is above 20 °C".
 
@@ -14,21 +16,21 @@ Home Assistant users who live near or swim in Swiss and Alpine lakes have no eas
 - Each lake has one well-defined value, plus when it was last updated, so users can judge how fresh it is.
 
 ## Goals
-1. A user can add the integration and get a temperature sensor for a chosen Alplakes lake through the UI only, in under 5 minutes.
-2. Every configured lake gets one sensor with the current surface water temperature (°C) and the time the data was last updated.
-3. The integration runs for a full swimming season (May–September) on the owner's system without manual fixes.
-4. The integration meets the requirements for, and is accepted into, the HACS default store.
-5. Several lakes can be configured at the same time.
+- G-01: A user can add the integration and get a temperature sensor for a chosen Alplakes lake through the UI only, in under 5 minutes.
+- G-02: Every configured lake gets one sensor with the current surface water temperature (°C) and the time the data was last updated.
+- G-03: The integration runs for a full swimming season (May–September) on the owner's system without manual fixes.
+- G-04: The integration meets the requirements for, and is accepted into, the HACS default store.
+- G-05: Several lakes can be configured at the same time.
 
 ## Non-goals
-- Integration into Home Assistant Core.
-- Forecasts, depth profiles, time series or historical data import.
-- Other variables (currents, oxygen, chlorophyll, etc.).
-- Arbitrary coordinates / custom points within a lake.
-- Showing model metadata or uncertainty in the UI (origin documented only).
-- Custom dashboard cards, maps or visualisations.
-- Lakes or data sources outside Alplakes.
-- Guaranteed support, SLAs or a fixed release cadence.
+- NG-01: Integration into Home Assistant Core.
+- NG-02: Forecasts, depth profiles, time series or historical data import.
+- NG-03: Other variables (currents, oxygen, chlorophyll, etc.).
+- NG-04: Arbitrary coordinates / custom points within a lake.
+- NG-05: Showing model metadata or uncertainty in the UI (origin documented only).
+- NG-06: Custom dashboard cards, maps or visualisations.
+- NG-07: Lakes or data sources outside Alplakes.
+- NG-08: Guaranteed support, SLAs or a fixed release cadence.
 
 ## Constraints & assumptions
 - Distributed as a HACS custom integration in a public repository.
