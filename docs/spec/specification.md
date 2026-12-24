@@ -1,6 +1,6 @@
 # Specification: HA Alplakes
 
-Status: Draft | Version: 0.2 | Date: 2026-12-23 | Brief: [docs/brief.md](../brief.md)
+Status: Draft | Version: 0.3 | Date: 2026-12-24 | Brief: [docs/brief.md](../brief.md)
 
 ## 1. Scope
 This version covers a Home Assistant custom integration, distributed through HACS. It provides the current surface water temperature of Alplakes lake basins as sensors. The user adds one or more basins through the Home Assistant UI. Each basin gets one temperature sensor (°C) that shows when data was last retrieved successfully. All values come from the Alplakes one-dimensional lake model; they are simulated, not measured. The integration gives the required attribution, follows the Alplakes fair-use rules, and bridges short Alplakes outages.
@@ -32,18 +32,19 @@ This version covers a Home Assistant custom integration, distributed through HAC
 ## 4. Functional requirements
 | ID | Requirement (MUST/SHOULD/MAY) | Rationale | Goals | Use cases | Status |
 |----|-------------------------------|-----------|-------|-----------|--------|
-| FR-001 | The system MUST let the user add a basin entirely through the Home Assistant UI, without editing configuration files. | Users are not developers. | G-01 | TBD | Active |
+| FR-001 | The system MUST let the user add a basin entirely through the Home Assistant UI, without editing configuration files. | Users are not developers. | G-01 | UC-001 | Active |
 | FR-002 | The system MUST offer for selection every basin covered by the 1D model, except research variants, each shown with a human-readable name. | Users must be able to find their basin; research variants would confuse them. | G-01 | TBD | Deprecated (v0.2): Alplakes provides no names for split basins; replaced by FR-012. |
-| FR-003 | The system MUST create exactly one water temperature sensor, with the unit °C, for each configured basin. | One well-defined value per basin. | G-02 | TBD | Active |
-| FR-004 | The water temperature sensor MUST show the 1D model temperature of the basin's top layer at the latest time step that is not later than the current time. | Defines "current surface water temperature"; later time steps are forecasts. | G-02 | TBD | Active |
-| FR-005 | The water temperature sensor MUST show the time of the last successful retrieval for its basin. | Lets users judge whether data is still arriving. | G-02 | TBD | Active |
-| FR-006 | The system MUST let several different basins be configured at the same time, and MUST reject adding a basin that is already configured. | Multiple lakes; no duplicate sensors or duplicate requests. | G-05 | TBD | Active |
+| FR-003 | The system MUST create exactly one water temperature sensor, with the unit °C, for each configured basin. | One well-defined value per basin. | G-02 | UC-001 | Active |
+| FR-004 | The water temperature sensor MUST show the 1D model temperature of the basin's top layer at the latest time step that is not later than the current time. | Defines "current surface water temperature"; later time steps are forecasts. | G-02 | UC-002 | Active |
+| FR-005 | The water temperature sensor MUST show the time of the last successful retrieval for its basin. | Lets users judge whether data is still arriving. | G-02 | UC-002 | Active |
+| FR-006 | The system MUST let several different basins be configured at the same time, and MUST reject adding a basin that is already configured. | Multiple lakes; no duplicate sensors or duplicate requests. | G-05 | UC-001 | Active |
 | FR-007 | When the user removes a configured basin, the system MUST remove its water temperature sensor. | Home Assistant integration conventions require clean removal. | G-04, G-05 | TBD | Active |
 | FR-008 | If a retrieval fails, the water temperature sensor MUST keep showing the value for the current time from the most recently retrieved model series, and MUST become unavailable once 48 hours have passed since the last successful retrieval. | Bridges Alplakes outages without showing stale values indefinitely. A basin that Alplakes no longer offers counts as a failed retrieval. | G-03 | TBD | Active |
 | FR-009 | The identity of each water temperature sensor MUST stay the same across Home Assistant restarts and integration updates. | Automations and history must not break. | G-03 | TBD | Active |
-| FR-010 | The water temperature sensor MUST carry the attribution. | Required by the CC BY 4.0 license. | G-04 | TBD | Active |
-| FR-011 | If the basins cannot be retrieved from Alplakes while the user adds a basin, the system MUST tell the user that Alplakes is unreachable, MUST NOT create a configuration, and MUST let the user try again. | A basin without data is of no use; no half-configured state. | G-01 | TBD | Active |
-| FR-012 | The system MUST offer for selection every basin covered by the 1D model, except research variants; a known basin MUST be shown with its basin name, and an unknown basin with a readable form of its Alplakes identifier. | Users must find their basin, including split basins of large lakes; new basins remain selectable. | G-01 | TBD | Active |
+| FR-010 | The water temperature sensor MUST carry the attribution. | Required by the CC BY 4.0 license. | G-04 | UC-002 | Active |
+| FR-011 | If the basins cannot be retrieved from Alplakes while the user adds a basin, the system MUST tell the user that Alplakes is unreachable, MUST NOT create a configuration, and MUST let the user try again. | A basin without data is of no use; no half-configured state. | G-01 | UC-001 | Active |
+| FR-012 | The system MUST offer for selection every basin covered by the 1D model, except research variants; a known basin MUST be shown with its basin name, and an unknown basin with a readable form of its Alplakes identifier. | Users must find their basin, including split basins of large lakes; new basins remain selectable. | G-01 | UC-001 | Active |
+| FR-013 | Until the first successful retrieval for a configured basin, its water temperature sensor MUST be unavailable. | No invented value before any data exists; FR-008 only covers an existing model series. | G-02, G-03 | UC-001 | Active |
 
 ## 5. Non-functional requirements
 | ID | Category | Requirement (measurable) | Rationale | Goals | Status |
@@ -68,8 +69,8 @@ No entity contains personal data. Requests to Alplakes contain only basin identi
 ## 7. Use case index
 | ID | Title | Source scenario | Status |
 |----|-------|-----------------|--------|
-| UC-001 | Add a basin | Lake swimmer sets up the integration through the UI (G-01, G-05) | Planned |
-| UC-002 | View the current water temperature | Lake swimmer checks the dashboard (G-02) | Planned |
+| UC-001 | Add a basin | Lake swimmer sets up the integration through the UI (G-01, G-05) | Written |
+| UC-002 | View the current water temperature | Lake swimmer checks the dashboard (G-02) | Written |
 | UC-003 | Use the water temperature in an automation | Automation tinkerer triggers a notification on a temperature threshold (G-03) | Planned |
 | UC-004 | Remove a basin | User no longer needs a basin (G-05) | Planned |
 | UC-005 | Bridge an Alplakes outage | Alplakes API unavailable or rate limiting (G-03) | Planned |
@@ -95,3 +96,4 @@ None.
 | 0.2 | 2026-12-23 | Deprecated FR-002, replaced by FR-012: English basin names maintained by this project; unknown basins shown by a readable form of their identifier. Basin names are English only. | yes |
 | 0.2 | 2026-12-23 | Clarified FR-008: a basin that Alplakes no longer offers is handled as a failed retrieval; behavior unchanged. | no |
 | 0.2 | 2026-12-23 | Deprecated NFR-004, replaced by NFR-008: freshness is measured as a retrieval interval of at most 6 hours, because the Alplakes publication time is unknown. | yes |
+| 0.3 | 2026-12-24 | Added FR-013: the water temperature sensor is unavailable until the first successful retrieval (gap found while writing UC-001). | no |
