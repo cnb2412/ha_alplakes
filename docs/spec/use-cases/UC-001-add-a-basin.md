@@ -1,10 +1,10 @@
 # UC-001: Add a basin
 
-Status: Draft | Date: 2026-12-24 | Spec version: 0.3
+Status: Draft | Date: 2026-12-24 | Spec version: 0.4
 
 **Primary actor:** Lake swimmer
 **Goals:** G-01, G-05
-**Covered requirements:** FR-001, FR-003, FR-006, FR-011, FR-012, FR-013
+**Covered requirements:** FR-001, FR-003, FR-006, FR-011, FR-012, FR-015
 **Related NFRs:** NFR-002
 
 **Preconditions:** The integration is installed in Home Assistant through HACS.

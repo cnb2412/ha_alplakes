@@ -1,13 +1,13 @@
 # UC-002: View the current water temperature
 
-Status: Draft | Date: 2026-12-24 | Spec version: 0.3
+Status: Draft | Date: 2026-12-24 | Spec version: 0.4
 
 **Primary actor:** Lake swimmer
 **Goals:** G-02
 **Covered requirements:** FR-004, FR-005, FR-010
 **Related NFRs:** NFR-003, NFR-005, NFR-008
 
-**Preconditions:** A basin is a configured basin (UC-001), and at least one retrieval for it has succeeded.
+**Preconditions:** A basin is a configured basin (UC-001), and at least one retrieval for it has succeeded since Home Assistant last started (FR-015).
 **Trigger:** The lake swimmer looks at the basin's water temperature sensor, e.g. on a dashboard.
 
 ## Main success scenario
