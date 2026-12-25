@@ -8,17 +8,17 @@ Status: Draft | Date: 2026-12-24 | Spec version: 0.4
 **Related NFRs:** NFR-002
 
 **Preconditions:** The integration is installed in Home Assistant through HACS.
-**Trigger:** The lake swimmer starts adding the integration in the Home Assistant UI.
+**Trigger:** The lake swimmer starts adding a basin in the Home Assistant UI.
 
 ## Main success scenario
-1. The lake swimmer starts adding the integration in the Home Assistant UI.
+1. The lake swimmer starts adding a basin in the Home Assistant UI.
 2. The system retrieves the basins from Alplakes. It shows them for selection: every basin covered by the 1D model except research variants, each known basin with its basin name.
 3. The lake swimmer selects a basin and confirms.
 4. The system creates a configured basin for the selected basin, together with exactly one water temperature sensor with the unit °C.
 5. The system shows the water temperature sensor as unavailable until the first successful retrieval for the basin, and then shows its value as described in UC-002.
 
 ## Alternative flows
-- **A1 (from step 1):** Other basins are already configured. The system handles the new basin independently of them; existing configured basins and their water temperature sensors stay unchanged. Rejoins at step 2.
+- **A1 (from step 1):** Other basins are already configured. The system handles the new basin independently of them; existing configured basins and their water temperature sensors stay unchanged. If the integration has already been added, the lake swimmer adds the basin to it; otherwise adding the integration and the first basin happen in one go. Rejoins at step 2.
 - **A2 (from step 2):** A basin offered by Alplakes is not a known basin. The system shows it with a readable form of its Alplakes identifier, and it can be selected like any other basin. Rejoins at step 3.
 
 ## Error flows
@@ -36,6 +36,6 @@ Status: Draft | Date: 2026-12-24 | Spec version: 0.4
 - **UC-001-AC4 (main):** Given a first-time user who has installed the integration through HACS, when they add one basin, then they complete it in under 5 minutes (NFR-002).
 - **UC-001-AC5 (A1):** Given basin X is already configured, when the lake swimmer adds a different basin Y, then X and Y are both configured, each with its own water temperature sensor, and the sensor of X is unchanged.
 - **UC-001-AC6 (A2):** Given Alplakes offers a basin that is not a known basin, when the basin list is shown, then that basin appears with a readable form of its Alplakes identifier and can be selected.
-- **UC-001-AC7 (E1):** Given the basins cannot be retrieved from Alplakes, when the lake swimmer starts adding the integration, then the system says that Alplakes is unreachable, no configured basin is created, and trying again is possible.
+- **UC-001-AC7 (E1):** Given the basins cannot be retrieved from Alplakes, when the lake swimmer starts adding a basin, then the system says that Alplakes is unreachable, no configured basin is created, and trying again is possible.
 - **UC-001-AC8 (E1):** Given a first attempt failed because Alplakes was unreachable, when Alplakes is reachable again and the lake swimmer tries again, then the basin list is shown.
 - **UC-001-AC9 (E2):** Given basin X is already configured, when the lake swimmer selects X again, then the system rejects it with a message that X is already configured and no second configured basin or sensor is created.
