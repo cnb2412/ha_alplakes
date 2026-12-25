@@ -1,6 +1,6 @@
 # Specification: HA Alplakes
 
-Status: Draft | Version: 0.4 | Date: 2026-12-24 | Brief: [docs/brief.md](../brief.md)
+Status: Approved | Version: 0.4 | Date: 2026-12-24 | Brief: [docs/brief.md](../brief.md)
 
 ## 1. Scope
 This version covers a Home Assistant custom integration, distributed through HACS. It provides the current surface water temperature of Alplakes lake basins as sensors. The user adds one or more basins through the Home Assistant UI. Each basin gets one temperature sensor (°C) that shows when data was last retrieved successfully. All values come from the Alplakes one-dimensional lake model; they are simulated, not measured. The integration gives the required attribution, follows the Alplakes fair-use rules, and bridges short Alplakes outages.
