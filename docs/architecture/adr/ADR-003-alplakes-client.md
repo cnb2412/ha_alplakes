@@ -1,6 +1,6 @@
 # ADR-003: Own Alplakes client module using the Home Assistant HTTP session
 
-Status: Proposed | Date: 2026-12-25
+Status: Accepted | Date: 2026-12-25
 
 ## Context
 The integration needs two things from the Alplakes API: the list of 1D basins (FR-012, FR-011) and the model series of the top layer for one basin (FR-004). No Alplakes client library exists on PyPI. Home Assistant guidelines prefer API code outside the integration, but small integrations, including the reference integration, keep a small API module inside it. Every request must carry a descriptive User-Agent (NFR-005). The API sends no caching or rate-limit headers.

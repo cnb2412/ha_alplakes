@@ -1,6 +1,6 @@
 # ADR-004: Basin names from a data file in the integration
 
-Status: Proposed | Date: 2026-12-25
+Status: Accepted | Date: 2026-12-25
 
 ## Context
 FR-012 requires an English name, maintained by the project, for each known basin, and a readable form of the identifier for unknown basins. The Alplakes metadata endpoint returns identifiers only. The Alplakes website uses an undocumented list with names in four languages, which has no entries for the 12 split basins (e.g. `upperzurich`, `lucerneurnersee`).

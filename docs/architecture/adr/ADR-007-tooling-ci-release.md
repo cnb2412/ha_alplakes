@@ -1,6 +1,6 @@
 # ADR-007: Development tooling, CI, release and minimum Home Assistant version
 
-Status: Proposed | Date: 2026-12-25
+Status: Accepted | Date: 2026-12-25
 
 ## Context
 The definition of done requires passing tests, clean lint and typecheck, and a test referencing each implemented FR and UC. NFR-001 requires zero errors in HACS and Home Assistant validation. HACS recognises versions by GitHub releases whose tag matches the version in `manifest.json`. Home Assistant 2026.12.3 requires Python 3.14.2 or later. `pytest-homeassistant-custom-component` is built daily and pins exactly one Home Assistant version (0.13.375 pins 2026.10.4). The reference integration uses `pyproject.toml`, ruff, mypy, pytest with that test package, and separate GitHub workflows.

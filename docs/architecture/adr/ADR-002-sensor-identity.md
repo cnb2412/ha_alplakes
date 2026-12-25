@@ -1,6 +1,6 @@
 # ADR-002: Sensor identity from the Alplakes basin identifier
 
-Status: Proposed | Date: 2026-12-25
+Status: Accepted | Date: 2026-12-25
 
 ## Context
 Automations refer to the water temperature sensor (UC-003). Its identity must stay the same across restarts and integration updates (FR-009). In Home Assistant, a stable `unique_id` keeps the entity ID, its name changes and history in the entity registry. The candidates for the basis of that `unique_id` are the Alplakes basin identifier (e.g. `lucerneurnersee`), the subentry ID that Home Assistant generates, and the displayed basin name.

@@ -1,6 +1,6 @@
 # ADR-006: Current value and outage bridging from the in-memory series
 
-Status: Proposed | Date: 2026-12-25
+Status: Accepted | Date: 2026-12-25
 
 ## Context
 One retrieval returns the model series for about 5 days in 3-hour time steps. The sensor shows the value of the latest time step not later than now (FR-004), so the value must advance at each time step without a new retrieval. After a failed retrieval it keeps showing values from the last retrieved series and becomes unavailable 48 h after the last success (FR-008). After a Home Assistant start it stays unavailable until the first success (FR-015). It shows when the last successful retrieval happened (FR-005). By default a Home Assistant coordinator entity becomes unavailable on the first failed update, and coordinator ticks are not aligned to the time steps of the series.

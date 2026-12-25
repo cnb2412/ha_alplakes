@@ -1,6 +1,6 @@
 # ADR-001: One config entry with one subentry per basin
 
-Status: Proposed | Date: 2026-12-25
+Status: Accepted | Date: 2026-12-25
 
 ## Context
 The lake swimmer adds one or more basins through the Home Assistant UI only (FR-001, FR-006). Each basin is handled independently, a basin can't be configured twice, and removing a basin removes its sensor and stops all requests for it (FR-007, FR-014). Home Assistant offers three ways to model this: one config entry per basin, one config entry with config subentries (Home Assistant 2025.3 and later), or one config entry whose options hold a basin list.
