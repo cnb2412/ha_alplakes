@@ -30,7 +30,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Done when:** Workflow *validate* (`home-assistant/actions/hassfest`, `hacs/action` with category `integration`; on push, pull request and a daily schedule) and workflow *ci* (ruff, mypy, pytest) are green on the pull request; a release workflow fails if the tag `vX.Y.Z` does not match the version in `manifest.json`; Dependabot is configured for GitHub Actions and Python dependencies.
 - **Notes:** HACS checks that need the brands repository may have to be ignored until STEP-13. Required status checks are set by the owner through infrastructure as code, not here.
 
-### [ ] STEP-03: Alplakes client
+### [x] STEP-03: Alplakes client
 - **Goal:** Retrieve the basin list and the top-layer model series reliably, with fair-use behavior built in.
 - **Covers:** ADR-003, FR-012 (research variants filtered), FR-004 (data), NFR-005
 - **Depends on:** STEP-01
@@ -188,6 +188,9 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-02: `hacs/action` warns that `manifest.json` has no categories (https://contributors.home-assistant.io/core/integrations/categories/). It is not an error today; decide by STEP-13.
 - STEP-02: Dependabot reports 47 open alerts for `pillow` and `orjson`. Both are only in the development environment, and Home Assistant determines their versions; check whether a newer `pytest-homeassistant-custom-component` resolves them.
 - STEP-02: SHA pinning covers the action definitions only. hassfest and `hacs/action` still pull the newest container image on every run.
+- STEP-03: Alplakes answers with HTTP 400 for an unknown basin, not 404 as ADR-003 assumes, and also with HTTP 400 for a period without data. The client tells them apart by the message text; if that text changes, an unknown basin is reported as invalid data, which is still a failed retrieval.
+- STEP-03: ADR-003 does not cover other unexpected HTTP statuses (e.g. 403, 422). The client reports them as invalid data.
+- STEP-03: the basin list took 9 s to load (about 200 KB, one measurement on 2026-12-27). STEP-04 should consider this wait in the config flow; the request timeout is 30 s.
 
 ## Changelog
 | Version | Date | Change |
