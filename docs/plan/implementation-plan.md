@@ -23,7 +23,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Depends on:** —
 - **Owner provides:** In tf_github_iac, set the repository description (e.g. "Home Assistant integration for Alplakes lake water temperatures") and topics (at least `home-assistant`, `hacs`, `integration`) for `cnb2412/ha_alplakes`, set its visibility to public (NFR-001), apply the changes, and make sure GitHub Actions is enabled. Tell Claude when it is done.
 
-### [ ] STEP-02: CI and release check
+### [x] STEP-02: CI and release check
 - **Goal:** Check every push and pull request automatically against NFR-001 and the definition of done.
 - **Covers:** ADR-007, NFR-001
 - **Depends on:** STEP-01, MANUAL-01
@@ -182,8 +182,12 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 
 ## Discovered work
 - STEP-01: `constraint-dependencies` in `pyproject.toml` copies two pins from Home Assistant's `package_constraints.txt`. They must be updated by hand together with `pytest-homeassistant-custom-component`; Dependabot pull requests for that package (STEP-02) may fail until then.
-- STEP-01: hassfest may require translation files because `config_flow` is `true`, although the flow steps only follow in STEP-04. Check in STEP-02.
+- STEP-01: hassfest may require translation files because `config_flow` is `true`, although the flow steps only follow in STEP-04. Check in STEP-02. Result: hassfest passes without them.
 - MANUAL-01: the repository only allows GitHub Actions pinned to a full commit SHA. The workflows in STEP-02 must pin every action that way, including `hacs/action` and `home-assistant/actions/hassfest`.
+- STEP-02: STEP-13 must remove `ignore: brands` from `.github/workflows/validate.yml`.
+- STEP-02: `hacs/action` warns that `manifest.json` has no categories (https://contributors.home-assistant.io/core/integrations/categories/). It is not an error today; decide by STEP-13.
+- STEP-02: Dependabot reports 47 open alerts for `pillow` and `orjson`. Both are only in the development environment, and Home Assistant determines their versions; check whether a newer `pytest-homeassistant-custom-component` resolves them.
+- STEP-02: SHA pinning covers the action definitions only. hassfest and `hacs/action` still pull the newest container image on every run.
 
 ## Changelog
 | Version | Date | Change |
