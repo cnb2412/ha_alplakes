@@ -10,7 +10,7 @@ Steps are sized for about one hour of review by the owner. Steps tagged [manual]
 ## Milestone 1: Live on the owner's instance
 Releasable state: version 0.1.0, installed through HACS as a custom repository on the owner's Home Assistant. All use cases work and the fair-use limits hold. All basins are shown by a readable form of their identifier; English basin names follow in Milestone 2.
 
-### [ ] STEP-01: Walking skeleton (local)
+### [x] STEP-01: Walking skeleton (local)
 - **Goal:** Prove the toolchain end to end with an integration that loads and does nothing.
 - **Covers:** ADR-007, NFR-001 (partly)
 - **Depends on:** —
@@ -181,6 +181,8 @@ Releasable state: version 0.2.0 with English basin names, submitted to the HACS 
 FR-002, FR-013 and NFR-004 are deprecated and not planned.
 
 ## Discovered work
+- STEP-01: `constraint-dependencies` in `pyproject.toml` copies two pins from Home Assistant's `package_constraints.txt`. They must be updated by hand together with `pytest-homeassistant-custom-component`; Dependabot pull requests for that package (STEP-02) may fail until then.
+- STEP-01: hassfest may require translation files because `config_flow` is `true`, although the flow steps only follow in STEP-04. Check in STEP-02.
 
 ## Changelog
 | Version | Date | Change |

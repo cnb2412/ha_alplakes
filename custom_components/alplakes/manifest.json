@@ -1,0 +1,12 @@
+{
+  "domain": "alplakes",
+  "name": "Alplakes",
+  "codeowners": ["@cnb2412"],
+  "config_flow": true,
+  "documentation": "https://github.com/cnb2412/ha_alplakes",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/cnb2412/ha_alplakes/issues",
+  "requirements": [],
+  "version": "0.0.0"
+}
