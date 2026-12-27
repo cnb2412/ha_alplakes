@@ -17,11 +17,11 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Done when:** `uv sync`, `uv run pytest` (one trivial test that sets up the integration), `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy custom_components` all pass locally; `custom_components/alplakes/` contains `manifest.json` (domain, version, empty `requirements`, `config_flow: true`) and the repository root contains `hacs.json` with minimum Home Assistant version 2026.10.0.
 - **Notes:** New technology for the owner: uv, `pyproject.toml`, the Home Assistant integration layout and `pytest-homeassistant-custom-component`.
 
-### [ ] MANUAL-01 [manual]: Repository metadata for HACS validation
+### [x] MANUAL-01 [manual]: Repository metadata for HACS validation
 - **Goal:** Give the repository the metadata that `hacs/action` checks.
 - **Covers:** NFR-001
 - **Depends on:** —
-- **Owner provides:** In tf_github_iac, set the repository description (e.g. "Home Assistant integration for Alplakes lake water temperatures") and topics (at least `home-assistant`, `hacs`, `integration`) for `cnb2412/ha_alplakes`, apply them, and make sure GitHub Actions is enabled. Tell Claude when it is done.
+- **Owner provides:** In tf_github_iac, set the repository description (e.g. "Home Assistant integration for Alplakes lake water temperatures") and topics (at least `home-assistant`, `hacs`, `integration`) for `cnb2412/ha_alplakes`, set its visibility to public (NFR-001), apply the changes, and make sure GitHub Actions is enabled. Tell Claude when it is done.
 
 ### [ ] STEP-02: CI and release check
 - **Goal:** Check every push and pull request automatically against NFR-001 and the definition of done.
@@ -183,6 +183,7 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 ## Discovered work
 - STEP-01: `constraint-dependencies` in `pyproject.toml` copies two pins from Home Assistant's `package_constraints.txt`. They must be updated by hand together with `pytest-homeassistant-custom-component`; Dependabot pull requests for that package (STEP-02) may fail until then.
 - STEP-01: hassfest may require translation files because `config_flow` is `true`, although the flow steps only follow in STEP-04. Check in STEP-02.
+- MANUAL-01: the repository only allows GitHub Actions pinned to a full commit SHA. The workflows in STEP-02 must pin every action that way, including `hacs/action` and `home-assistant/actions/hassfest`.
 
 ## Changelog
 | Version | Date | Change |
