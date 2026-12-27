@@ -23,7 +23,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Depends on:** —
 - **Owner provides:** In tf_github_iac, set the repository description (e.g. "Home Assistant integration for Alplakes lake water temperatures") and topics (at least `home-assistant`, `hacs`, `integration`) for `cnb2412/ha_alplakes`, set its visibility to public (NFR-001), apply the changes, and make sure GitHub Actions is enabled. Tell Claude when it is done.
 
-### [ ] STEP-02: CI and release check
+### [~] STEP-02: CI and release check
 - **Goal:** Check every push and pull request automatically against NFR-001 and the definition of done.
 - **Covers:** ADR-007, NFR-001
 - **Depends on:** STEP-01, MANUAL-01
