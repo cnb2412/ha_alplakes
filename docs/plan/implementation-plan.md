@@ -36,7 +36,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Depends on:** STEP-01
 - **Done when:** Unit tests with responses recorded from the live API pass for: basin list without `_python_enkf` variants; series request with depth 0 and a window from 6 h before now to an open end; the four error kinds (unreachable, rate-limited, basin unknown, invalid data, including a unit other than °C); every request carries a User-Agent with name, version and repository URL (test references NFR-005); every request has a timeout.
 
-### [~] STEP-14: Pre-commit hooks and secret scanning
+### [x] STEP-14: Pre-commit hooks and secret scanning
 - **Goal:** Stop passwords, tokens and private keys before they are committed to the public repository, and catch lint and type errors early.
 - **Covers:** ADR-008, ADR-007
 - **Depends on:** STEP-02
