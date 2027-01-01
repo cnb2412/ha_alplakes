@@ -1,6 +1,6 @@
 # Architecture: HA Alplakes
 
-Status: Draft | Version: 0.4 | Date: 2027-01-01 | Spec version: 0.6
+Status: Draft | Version: 0.5 | Date: 2027-01-01 | Spec version: 0.6
 
 ## 1. Context and scope
 HA Alplakes is a Home Assistant custom integration, installed through HACS. It runs inside the user's Home Assistant instance and talks to one external system, the Alplakes API. There is no backend, and the integration stores no data outside Home Assistant.
@@ -59,7 +59,7 @@ flowchart TB
 | Basin names data file | Maps a basin identifier to its English name, with a readable fallback for unknown basins. | FR-012 | ADR-004 |
 | Alplakes client | Two calls: the basin list (`1d/metadata`) and the top-layer series (`1d/point`, depth 0, window from 6 h ago to an open end). Sets the User-Agent and a timeout, and maps failures to four error kinds: unreachable, rate-limited, basin unknown, invalid data. Asks the request cap before each series request; a refused request is a failure of its own kind. | FR-004, FR-008, FR-011, FR-012, NFR-005 | ADR-003 |
 | Request cap | Records each basin's request times in a sliding 24-hour window and refuses a 25th request. Refuses series requests for all basins within 1 hour after a series request was answered with HTTP 429. Lives at integration level, so it survives entry reloads, which retrieve at once. | NFR-003 | ADR-005 |
-| Basin coordinator | Retrieves the series every 3 h and raises `UpdateFailed` on failure. Keeps the last good series and the time of the last success in memory only. | NFR-008, FR-008, FR-015, UC-005 | ADR-005, ADR-006 |
+| Basin coordinator | Retrieves the series every 3 h and raises `UpdateFailed` on failure. Keeps the last good series and the time of the last success in memory only. They are held at integration level, so they survive entry reloads, and are dropped when the basin is removed. | NFR-008, FR-008, FR-015, UC-005 | ADR-005, ADR-006 |
 | Water temperature sensor | Shows the value (°C) of the latest time step not later than now. Available only if a series exists and the last success is less than 48 h ago. A timer fires at the next time step or at the 48-hour limit. Attributes: last successful retrieval, attribution. Stable `unique_id`. | FR-003, FR-004, FR-005, FR-008, FR-009, FR-010, FR-015, UC-002, UC-003, UC-005 | ADR-002, ADR-006 |
 | User documentation (README) | States that the values are simulated, that accuracy varies (with a link to Alplakes), and the attribution. | NFR-007 | — |
 
@@ -168,3 +168,4 @@ There is no hosting. Users install the integration through HACS from the public 
 | 0.2 | 2027-01-01 | Added pre-commit hooks and secret scanning (ADR-008) |
 | 0.3 | 2027-01-01 | Requests for the basin list are exempt from NFR-003 (spec v0.6) |
 | 0.4 | 2027-01-01 | The request cap also keeps the 1-hour pause after HTTP 429, because an entry reload retrieves at once (STEP-07) |
+| 0.5 | 2027-01-01 | The last series of a basin survives entry reloads, so that they do not end the bridging (FR-008, STEP-09) |

@@ -1,6 +1,6 @@
 """Water temperature sensor for each configured basin."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import override
 
 from homeassistant.components.sensor import (
@@ -27,6 +27,9 @@ from .coordinator import (
 
 SENSOR_KEY = "water_temperature"
 ATTR_LAST_SUCCESSFUL_RETRIEVAL = "last_successful_retrieval"
+
+# How long values of the last series are shown while retrievals fail (FR-008).
+MAX_OUTAGE = timedelta(hours=48)
 
 
 async def async_setup_entry(
@@ -64,8 +67,8 @@ class WaterTemperatureSensor(CoordinatorEntity[BasinCoordinator], SensorEntity):
         )
         self._cancel_timer: CALLBACK_TYPE | None = None
         self._timer_job = HassJob(
-            self._async_time_step_reached,
-            f"{coordinator.name} next time step",
+            self._async_timer_fired,
+            f"{coordinator.name} next state change",
             cancel_on_shutdown=True,
         )
 
@@ -73,9 +76,11 @@ class WaterTemperatureSensor(CoordinatorEntity[BasinCoordinator], SensorEntity):
     @override
     def available(self) -> bool:
         """Return whether there is a value to show."""
-        # FR-015: a coordinator counts as successful before its first retrieval, but
-        # has no data yet.
-        return super().available and self.coordinator.data is not None
+        # Not super().available: it ends with the first failed retrieval, but the last
+        # series bridges an outage (FR-008, ADR-006). There is no data before the first
+        # successful retrieval (FR-015).
+        data = self.coordinator.data
+        return data is not None and dt_util.utcnow() < data.retrieved_at + MAX_OUTAGE
 
     @property
     @override
@@ -90,6 +95,12 @@ class WaterTemperatureSensor(CoordinatorEntity[BasinCoordinator], SensorEntity):
         return {ATTR_LAST_SUCCESSFUL_RETRIEVAL: self.coordinator.data.retrieved_at}
 
     @override
+    async def async_added_to_hass(self) -> None:
+        """Start the timer if there is data from before an entry reload."""
+        await super().async_added_to_hass()
+        self._async_schedule_timer()
+
+    @override
     async def async_will_remove_from_hass(self) -> None:
         """Stop the timer."""
         self._async_stop_timer()
@@ -99,27 +110,31 @@ class WaterTemperatureSensor(CoordinatorEntity[BasinCoordinator], SensorEntity):
     @override
     def _handle_coordinator_update(self) -> None:
         """Show the result of a retrieval."""
-        self._async_schedule_next_time_step()
+        self._async_schedule_timer()
         super()._handle_coordinator_update()
 
     @callback
-    def _async_time_step_reached(self, _: datetime) -> None:
-        """Show the value of the time step that has just been reached (FR-004)."""
-        self._async_schedule_next_time_step()
+    def _async_timer_fired(self, _: datetime) -> None:
+        """Show the next value (FR-004), or the end of the 48 hours (FR-008)."""
+        self._async_schedule_timer()
         self.async_write_ha_state()
 
     @callback
-    def _async_schedule_next_time_step(self) -> None:
-        """Set the timer to the next time step, replacing an earlier timer (ADR-006)."""
+    def _async_schedule_timer(self) -> None:
+        """Set the timer to the next state change, replacing an earlier timer.
+
+        This is the next time step or the end of the 48 hours (ADR-006).
+        """
         self._async_stop_timer()
-        # No data before the first successful retrieval (FR-015).
-        if self.coordinator.data is None:
+        # Nothing changes before the next successful retrieval.
+        if not self.available:
             return
-        time = next_time_step(self.coordinator.data.series, dt_util.utcnow())
-        if time is not None:
-            self._cancel_timer = async_track_point_in_utc_time(
-                self.hass, self._timer_job, time
-            )
+        data = self.coordinator.data
+        limit = data.retrieved_at + MAX_OUTAGE
+        step = next_time_step(data.series, dt_util.utcnow())
+        self._cancel_timer = async_track_point_in_utc_time(
+            self.hass, self._timer_job, limit if step is None else min(step, limit)
+        )
 
     @callback
     def _async_stop_timer(self) -> None:

@@ -1,15 +1,16 @@
 """Regular retrieval of the model series of a basin (ADR-005)."""
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Container, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import override
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from .client import AlplakesClient, AlplakesError, TimeStep
 from .const import DOMAIN
@@ -30,6 +31,25 @@ class BasinData:
     retrieved_at: datetime
 
 
+# The last successful retrieval of each configured basin, by basin identifier. Kept
+# outside the entry, because every added or removed basin reloads it, which must not end
+# the bridging (FR-008). In memory only, so a restart starts without data (FR-015).
+DATA_LAST_RETRIEVALS: HassKey[dict[str, BasinData]] = HassKey(
+    f"{DOMAIN}_last_retrievals"
+)
+
+
+@callback
+def async_forget_other_basins(hass: HomeAssistant, basins: Container[str]) -> None:
+    """Drop the data of all basins except the given ones.
+
+    A basin that is removed and added again must start without a value (FR-015).
+    """
+    retrievals = hass.data.get(DATA_LAST_RETRIEVALS, {})
+    for basin in [basin for basin in retrievals if basin not in basins]:
+        del retrievals[basin]
+
+
 class BasinCoordinator(DataUpdateCoordinator[BasinData]):
     """Retrieve the model series of one basin."""
 
@@ -48,6 +68,9 @@ class BasinCoordinator(DataUpdateCoordinator[BasinData]):
         )
         self.basin = basin
         self._client = AlplakesClient(hass)
+        self._last_retrievals = hass.data.setdefault(DATA_LAST_RETRIEVALS, {})
+        if basin in self._last_retrievals:
+            self.data = self._last_retrievals[basin]
 
     @override
     async def _async_update_data(self) -> BasinData:
@@ -56,7 +79,9 @@ class BasinCoordinator(DataUpdateCoordinator[BasinData]):
             series = await self._client.async_get_series(self.basin)
         except AlplakesError as err:
             raise UpdateFailed(str(err)) from err
-        return BasinData(series, retrieved_at=dt_util.utcnow())
+        data = BasinData(series, retrieved_at=dt_util.utcnow())
+        self._last_retrievals[self.basin] = data
+        return data
 
 
 def current_temperature(series: Iterable[TimeStep], now: datetime) -> float | None:
