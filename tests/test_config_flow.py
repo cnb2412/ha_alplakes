@@ -1,8 +1,10 @@
 """Tests for adding basins through the UI (UC-001)."""
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from aiohttp import ClientConnectionError
@@ -12,6 +14,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.alplakes.client import AlplakesUnreachableError
 
 METADATA = json.loads((Path(__file__).parent / "fixtures/metadata.json").read_text())
 METADATA_URL = "https://alplakes-api.eawag.ch/simulations/1d/metadata"
@@ -26,6 +30,16 @@ FAILURES = pytest.mark.parametrize(
     ],
     ids=["no_connection", "server_error", "rate_limited", "invalid_data"],
 )
+
+
+@pytest.fixture(autouse=True)
+def no_series() -> Iterator[None]:
+    """Let the retrieval that follows adding a basin fail; it is not tested here."""
+    with patch(
+        "custom_components.alplakes.client.AlplakesClient.async_get_series",
+        side_effect=AlplakesUnreachableError("offline"),
+    ):
+        yield
 
 
 async def start_entry_flow(hass: HomeAssistant) -> Any:

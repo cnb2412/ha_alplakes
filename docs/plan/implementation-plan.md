@@ -62,7 +62,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Depends on:** STEP-04
 - **Done when:** Tests for UC-001-AC9 and for the single-entry guard pass; DoD met.
 
-### [ ] STEP-06: UC-002 main and A2 – show the current water temperature
+### [x] STEP-06: UC-002 main and A2 – show the current water temperature
 - **Goal:** Each basin is retrieved every 3 h, and its sensor shows the current value, the time of the last successful retrieval and the attribution.
 - **Covers:** UC-002 (main, A2), UC-003 (main), FR-004, FR-005, FR-009, FR-010, NFR-008, ADR-002, ADR-005, ADR-006
 - **Depends on:** STEP-04

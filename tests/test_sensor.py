@@ -1,46 +1,218 @@
 """Tests for the water temperature sensor."""
 
-from unittest.mock import patch
+import asyncio
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, patch
 
-from homeassistant.config_entries import ConfigSubentryData
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentryData
 from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.alplakes.client import AlplakesUnreachableError, TimeStep
+
+GET_SERIES = "custom_components.alplakes.client.AlplakesClient.async_get_series"
+SENSOR = "sensor.upperzurich_water_temperature"
+ATTRIBUTION = "Data: Alplakes, Eawag (CC BY 4.0)"
+NOW = datetime(2027, 1, 1, 14, 30, tzinfo=UTC)
 
 
-async def set_up_basin(hass: HomeAssistant) -> MockConfigEntry:
-    """Set up an entry with one configured basin."""
+def series(*temperatures: float) -> list[TimeStep]:
+    """Return a model series that starts at 10:00 and has a step every 3 hours."""
+    start = datetime(2027, 1, 1, 10, tzinfo=UTC)
+    return [
+        TimeStep(start + index * timedelta(hours=3), temperature)
+        for index, temperature in enumerate(temperatures)
+    ]
+
+
+async def set_up_basins(
+    hass: HomeAssistant, *basins: str, wait_for_retrieval: bool = True
+) -> MockConfigEntry:
+    """Set up an entry with the given configured basins."""
     entry = MockConfigEntry(
         domain="alplakes",
         title="Alplakes",
         subentries_data=[
             ConfigSubentryData(
-                data={"basin": "upperzurich"},
+                data={"basin": basin},
                 subentry_type="basin",
-                title="Upperzurich",
-                unique_id="upperzurich",
+                title=basin.title(),
+                unique_id=basin,
             )
+            for basin in basins
         ],
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=wait_for_retrieval)
     return entry
+
+
+def get_state(hass: HomeAssistant, entity_id: str = SENSOR) -> State:
+    """Return the state of a sensor that must exist."""
+    state = hass.states.get(entity_id)
+    assert state is not None
+    return state
 
 
 async def test_uc_001_ac3_sensor_is_unavailable_before_first_retrieval(
     hass: HomeAssistant,
 ) -> None:
     """UC-001-AC3, FR-015: no value before a retrieval succeeded."""
-    await set_up_basin(hass)
+    answer = asyncio.Event()
 
-    state = hass.states.get("sensor.upperzurich_water_temperature")
-    assert state is not None
-    assert state.state == STATE_UNAVAILABLE
-    assert state.name == "Upperzurich Water temperature"
-    assert state.attributes["device_class"] == "temperature"
+    async def wait_for_answer(*_: object) -> list[TimeStep]:
+        await answer.wait()
+        return series(5.0)
+
+    with patch(GET_SERIES, wait_for_answer):
+        # The setup does not wait for Alplakes.
+        entry = await set_up_basins(hass, "upperzurich", wait_for_retrieval=False)
+        assert entry.state is ConfigEntryState.LOADED
+
+        state = get_state(hass)
+        assert state.state == STATE_UNAVAILABLE
+        assert state.name == "Upperzurich Water temperature"
+        assert state.attributes["device_class"] == "temperature"
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_uc_002_ac1_shows_latest_time_step_not_later_than_now(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """UC-002-AC1, FR-004: at 14:30 the sensor shows the 13:00 value in °C."""
+    freezer.move_to(NOW)
+    with patch(GET_SERIES, AsyncMock(return_value=series(5.0, 6.0, 7.0))):
+        await set_up_basins(hass, "upperzurich")
+
+    state = get_state(hass)
+    assert float(state.state) == 6.0
+    assert state.attributes["unit_of_measurement"] == "°C"
+
+
+async def test_uc_002_ac2_shows_time_of_last_successful_retrieval(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """UC-002-AC2, FR-005: the time is when the data arrived."""
+    freezer.move_to(NOW)
+
+    async def slow_answer(*_: object) -> list[TimeStep]:
+        freezer.tick(timedelta(seconds=9))
+        return series(5.0, 6.0)
+
+    with patch(GET_SERIES, slow_answer):
+        await set_up_basins(hass, "upperzurich")
+
+    assert get_state(hass).attributes["last_successful_retrieval"] == NOW + timedelta(
+        seconds=9
+    )
+
+
+async def test_uc_002_ac3_carries_the_attribution(hass: HomeAssistant) -> None:
+    """UC-002-AC3, FR-010: with a value and while unavailable."""
+    with patch(
+        GET_SERIES,
+        AsyncMock(side_effect=[series(5.0), AlplakesUnreachableError("offline")]),
+    ):
+        await set_up_basins(hass, "upperzurich", "aegeri")
+
+    states = hass.states.async_all("sensor")
+    assert len(states) == 2
+    assert len([s for s in states if s.state == STATE_UNAVAILABLE]) == 1
+    for state in states:
+        assert state.attributes["attribution"] == ATTRIBUTION
+
+
+async def test_uc_002_ac6_new_retrieval_replaces_value_and_time(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """UC-002-AC6: value and time come from the new retrieval."""
+    freezer.move_to(NOW)
+    with patch(
+        GET_SERIES,
+        AsyncMock(side_effect=[series(5.0, 6.0, 7.0), series(5.0, 6.0, 8.0)]),
+    ):
+        await set_up_basins(hass, "upperzurich")
+        later = NOW + timedelta(hours=3, seconds=2)
+        freezer.move_to(later)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    state = get_state(hass)
+    assert float(state.state) == 8.0
+    assert state.attributes["last_successful_retrieval"] == later
+
+
+async def test_adr_005_failing_basin_does_not_affect_others(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """ADR-001, ADR-005: each basin is retrieved on its own."""
+    freezer.move_to(NOW)
+
+    async def answer(_: object, basin: str) -> list[TimeStep]:
+        if basin == "aegeri":
+            raise AlplakesUnreachableError("offline")
+        return series(5.0, 6.0)
+
+    with patch(GET_SERIES, answer):
+        entry = await set_up_basins(hass, "aegeri", "upperzurich")
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert get_state(hass, "sensor.aegeri_water_temperature").state == STATE_UNAVAILABLE
+    assert float(get_state(hass).state) == 6.0
+
+
+async def test_uc_003_ac1_identity_survives_a_restart(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """UC-003-AC1, FR-009: setting up the same entry again keeps the sensor."""
+    with patch(GET_SERIES, AsyncMock(return_value=series(5.0))):
+        entry = await set_up_basins(hass, "upperzurich")
+        before = entity_registry.async_get(SENSOR)
+        assert before is not None
+
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    [after] = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
+    assert (after.id, after.entity_id, after.unique_id) == (
+        before.id,
+        before.entity_id,
+        before.unique_id,
+    )
+    assert float(get_state(hass).state) == 5.0
+
+
+async def test_uc_003_ac2_identity_survives_an_update(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """UC-003-AC2, FR-009: a sensor registered by an older version is used again.
+
+    The identity is written out here, so that changing it in the code fails the test.
+    """
+    registered = entity_registry.async_get_or_create(
+        "sensor",
+        "alplakes",
+        "upperzurich_water_temperature",
+        suggested_object_id="my_swimming_spot",
+    )
+
+    with patch(GET_SERIES, AsyncMock(return_value=series(5.0))):
+        entry = await set_up_basins(hass, "upperzurich")
+
+    [sensor] = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
+    assert sensor.id == registered.id
+    assert sensor.entity_id == "sensor.my_swimming_spot"
+    assert float(get_state(hass, "sensor.my_swimming_spot").state) == 5.0
 
 
 async def test_adr_002_identity_does_not_depend_on_the_basin_name(
@@ -49,10 +221,13 @@ async def test_adr_002_identity_does_not_depend_on_the_basin_name(
     device_registry: dr.DeviceRegistry,
 ) -> None:
     """ADR-002, FR-009 (partly): identity comes from the basin identifier."""
-    with patch(
-        "custom_components.alplakes.sensor.basin_name", return_value="Another name"
+    with (
+        patch(GET_SERIES, AsyncMock(return_value=series(5.0))),
+        patch(
+            "custom_components.alplakes.sensor.basin_name", return_value="Another name"
+        ),
     ):
-        entry = await set_up_basin(hass)
+        entry = await set_up_basins(hass, "upperzurich")
 
     [sensor] = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
     assert sensor.unique_id == "upperzurich_water_temperature"
