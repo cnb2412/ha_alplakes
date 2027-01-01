@@ -1,7 +1,7 @@
 # Implementation Plan: HA Alplakes
 
 Status: Draft | Version: 0.3 | Date: 2027-01-01
-Based on: Spec 0.6, Architecture 0.3
+Based on: Spec 0.6, Architecture 0.4
 
 Legend: [ ] open · [~] in progress · [x] done · [-] dropped
 
@@ -69,7 +69,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Done when:** Tests for UC-002-AC1, UC-002-AC2, UC-002-AC3, UC-002-AC6, UC-003-AC1 and UC-003-AC2 pass; a test checks the 3-hour interval (NFR-008); DoD met.
 - **Notes:** New technology: `DataUpdateCoordinator`, entity registry, `unique_id`. The value selection is a pure function.
 
-### [ ] STEP-07: Request cap and pause after HTTP 429
+### [x] STEP-07: Request cap and pause after HTTP 429
 - **Goal:** No basin ever gets more requests than the fair-use limits allow, including across entry reloads.
 - **Covers:** NFR-003, UC-002 (A2), UC-005 (A1), ADR-005
 - **Depends on:** STEP-06
@@ -209,6 +209,9 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-04: Home Assistant stores the subentry title when a basin is added. Basins added before STEP-12 therefore keep the readable identifier as their title in the integration page, while the device name follows the data file. STEP-12 must decide whether to update existing titles.
 - STEP-04: on the same virtiofs mount, `git diff` also sometimes returned nothing despite changes. `pre-commit run --all-files` then reports "files were modified by this hook" for hooks that change nothing. All hooks passed in a copy on a local file system.
 - STEP-04: NFR-003 forbids another request within 1 hour after an HTTP 429, but FR-011 and UC-001 E1 let the user try again in the dialog, also after a 429. The dialog sends the basin list request again at once. Result: spec v0.6 exempts the basin list from NFR-003; STEP-07 limits model series requests only.
+- STEP-07: ADR-005 states that the 3-hour interval alone keeps the 1-hour pause after an HTTP 429. That does not hold for an entry reload, which retrieves at once. The request cap therefore also keeps the pause; the decision in ADR-005 is unchanged.
+- STEP-07: an entry reload (basin added or removed) discards the retrieved model series. If the retrieval after the reload fails or is refused by the request cap, all sensors are unavailable until the next successful retrieval, although FR-008 requires 48 h of bridging. STEP-09 must keep the series across reloads, but not across Home Assistant restarts (FR-015).
+- STEP-07: a basin added within 1 hour after an HTTP 429 shows its first value only after about 3 h, because its first request is refused and the next one follows at the regular interval. NFR-003 would allow that first request.
 
 ## Changelog
 | Version | Date | Change |
