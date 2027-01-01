@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a basin",
+        "data": {
+          "basin": "Basin"
+        },
+        "data_description": {
+          "basin": "The lake, or part of a large lake, whose water temperature you want to see."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Alplakes is unreachable. Submit to try again."
+    }
+  },
+  "config_subentries": {
+    "basin": {
+      "entry_type": "Basin",
+      "initiate_flow": {
+        "user": "Add basin"
+      },
+      "step": {
+        "user": {
+          "title": "Add a basin",
+          "data": {
+            "basin": "Basin"
+          },
+          "data_description": {
+            "basin": "The lake, or part of a large lake, whose water temperature you want to see."
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Alplakes is unreachable. Submit to try again."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "water_temperature": {
+        "name": "Water temperature"
+      }
+    }
+  }
+}
