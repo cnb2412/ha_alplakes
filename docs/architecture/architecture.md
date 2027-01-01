@@ -1,6 +1,6 @@
 # Architecture: HA Alplakes
 
-Status: Draft | Version: 0.2 | Date: 2027-01-01 | Spec version: 0.5
+Status: Draft | Version: 0.3 | Date: 2027-01-01 | Spec version: 0.6
 
 ## 1. Context and scope
 HA Alplakes is a Home Assistant custom integration, installed through HACS. It runs inside the user's Home Assistant instance and talks to one external system, the Alplakes API. There is no backend, and the integration stores no data outside Home Assistant.
@@ -126,7 +126,7 @@ There is no hosting. Users install the integration through HACS from the public 
 - **Secrets:** none; the Alplakes API needs no key. Secret scanning before each commit and in CI keeps accidental secrets out of the public repository (ADR-008).
 - **Error handling:** the client maps all failures to four error kinds. The coordinator turns them into `UpdateFailed`, and the sensor bridges them for 48 h (ADR-006). The config flow shows them as "Alplakes is unreachable" (FR-011).
 - **Logging:** standard coordinator logging of failed updates. No values or extra data are logged.
-- **Fair use:** User-Agent on every request (NFR-005); 3-hour interval plus request cap (NFR-003).
+- **Fair use:** User-Agent on every request (NFR-005); 3-hour interval plus request cap for model series; basin list requests are exempt (NFR-003).
 - **Licensing:** the attribution "Data: Alplakes, Eawag (CC BY 4.0)" is a sensor attribute (FR-010) and appears in the README (NFR-007).
 - **Persistence:** none beyond Home Assistant's own config entries and entity registry (FR-015).
 
@@ -135,7 +135,7 @@ There is no hosting. Users install the integration through HACS from the public 
 |-----|---------------|-------|-------------|
 | NFR-001 | Repository layout and manifest follow HACS and Home Assistant rules. | Repository root, `manifest.json`, `hacs.json` | CI workflow *validate* (hassfest, `hacs/action`) |
 | NFR-002 | Basin picked from a list in one flow; no YAML. | Config flow | Manual test on a fresh instance (UC-001-AC4) |
-| NFR-003 | 3-hour interval; per-basin cap of 24 in a sliding 24 h; next attempt after a 429 is at least 3 h later. The first request after a start is not counted. | Coordinator, request cap | Unit tests with frozen time |
+| NFR-003 | 3-hour interval; per-basin cap of 24 in a sliding 24 h; next attempt after a 429 is at least 3 h later. The first request after a start and requests for the basin list are not counted. | Coordinator, request cap | Unit tests with frozen time |
 | NFR-005 | User-Agent built in one place from name, manifest version and repository URL. | Alplakes client | Unit test checking every request |
 | NFR-006 | Independent coordinators; failures bridged for 48 h from the cached series. | Coordinator, sensor | Tests for UC-005; season run on the owner's instance |
 | NFR-007 | README section on simulated values, accuracy link and attribution. | `README.md` | Review checklist before release |
@@ -166,3 +166,4 @@ There is no hosting. Users install the integration through HACS from the public 
 |---------|------|--------|
 | 0.1 | 2026-12-25 | Initial draft |
 | 0.2 | 2027-01-01 | Added pre-commit hooks and secret scanning (ADR-008) |
+| 0.3 | 2027-01-01 | Requests for the basin list are exempt from NFR-003 (spec v0.6) |
