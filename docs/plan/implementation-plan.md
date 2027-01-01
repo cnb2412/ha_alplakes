@@ -88,11 +88,12 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Done when:** Tests for UC-002-AC7, UC-005-AC1, UC-005-AC2, UC-005-AC4, UC-005-AC5, UC-005-AC6 and UC-003-AC4 pass; DoD met.
 - **Notes:** Decisions made by Claude on the owner's behalf: (1) the last series of each basin is kept in memory at integration level, like the request history, so an entry reload does not end the bridging; (2) the series is dropped when its basin or the integration is removed, so a basin that is added again starts unavailable (FR-015); (3) at exactly 48 h the sensor is already unavailable ("once 48 hours have passed", FR-008).
 
-### [ ] STEP-10: UC-004 – remove a basin
+### [x] STEP-10: UC-004 – remove a basin
 - **Goal:** Removing a basin removes its sensor and ends all requests for it, without affecting other basins.
 - **Covers:** UC-004 (main, A1, E1, E2), FR-007, FR-014, ADR-001, ADR-005
 - **Depends on:** STEP-06
 - **Done when:** Tests for UC-004-AC1 to UC-004-AC6 pass; DoD met.
+- **Notes:** Needed no new production code: Home Assistant removes the sensor and the device together with the subentry, and the entry reload from STEP-04 ends the requests. Decision made by Claude on the owner's behalf: the brief unavailability of the other sensors (see "Discovered work") is accepted for now, because it follows from ADR-001.
 
 ### [ ] STEP-11: Prepare release 0.1.0
 - **Goal:** A documented, versioned state ready for the owner to release.
@@ -213,6 +214,7 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-07: ADR-005 states that the 3-hour interval alone keeps the 1-hour pause after an HTTP 429. That does not hold for an entry reload, which retrieves at once. The request cap therefore also keeps the pause; the decision in ADR-005 is unchanged.
 - STEP-07: an entry reload (basin added or removed) discards the retrieved model series. If the retrieval after the reload fails or is refused by the request cap, all sensors are unavailable until the next successful retrieval, although FR-008 requires 48 h of bridging. STEP-09 must keep the series across reloads, but not across Home Assistant restarts (FR-015). Result: done in STEP-09.
 - STEP-07: a basin added within 1 hour after an HTTP 429 shows its first value only after about 3 h, because its first request is refused and the next one follows at the regular interval. NFR-003 would allow that first request.
+- STEP-10: adding or removing a basin reloads the entry (ADR-001), so the sensors of all other basins are unavailable for a moment before they show their value again. An automation with a numeric threshold (UC-003) may trigger again because of this. Decide whether UC-004-AC3 allows it; avoiding it needs a new ADR, because ADR-001 requires the reload.
 
 ## Changelog
 | Version | Date | Change |
