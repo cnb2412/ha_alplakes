@@ -1,7 +1,7 @@
 # Implementation Plan: HA Alplakes
 
-Status: Draft | Version: 0.1 | Date: 2026-12-25
-Based on: Spec 0.5, Architecture 0.1
+Status: Draft | Version: 0.2 | Date: 2027-01-01
+Based on: Spec 0.5, Architecture 0.2
 
 Legend: [ ] open · [~] in progress · [x] done · [-] dropped
 
@@ -35,6 +35,19 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Covers:** ADR-003, FR-012 (research variants filtered), FR-004 (data), NFR-005
 - **Depends on:** STEP-01
 - **Done when:** Unit tests with responses recorded from the live API pass for: basin list without `_python_enkf` variants; series request with depth 0 and a window from 6 h before now to an open end; the four error kinds (unreachable, rate-limited, basin unknown, invalid data, including a unit other than °C); every request carries a User-Agent with name, version and repository URL (test references NFR-005); every request has a timeout.
+
+### [x] STEP-14: Pre-commit hooks and secret scanning
+- **Goal:** Stop passwords, tokens and private keys before they are committed to the public repository, and catch lint and type errors early.
+- **Covers:** ADR-008, ADR-007
+- **Depends on:** STEP-02
+- **Done when:**
+  - `.pre-commit-config.yaml` contains Betterleaks; private key, merge conflict, large file, JSON/YAML/TOML syntax, trailing whitespace and end-of-file checks; and ruff check, ruff format check and mypy through `uv run`.
+  - `uv run pre-commit run --all-files` passes, and a full-history Betterleaks scan reports no findings.
+  - In a throwaway repository outside the project, a commit with a generated fake token and one with a fake private key are both rejected.
+  - Workflow *ci* scans the git history with Betterleaks and is green on the pull request.
+  - Dependabot keeps the hook versions current, if it supports the `pre-commit` ecosystem.
+  - "Development & tooling" in `architecture.md` lists the commands to install and run the hooks.
+- **Notes:** New technology: pre-commit, Betterleaks. The Betterleaks hook scans staged changes only, so `pre-commit run --all-files` does not replace the history scan; CI needs a checkout with full history. Pin hooks and the CI scanner to the same fixed version, and GitHub Actions to a commit SHA. Exclude `tests/fixtures/` (recorded responses) from hooks that change files. Allow false positives individually, never by disabling a rule globally. Never commit the fake secrets.
 
 ### [ ] STEP-04: UC-001 main, A1, A2, E1 – add a basin
 - **Goal:** The lake swimmer can add the integration with a first basin, and further basins, through the UI.
@@ -191,8 +204,11 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-03: Alplakes answers with HTTP 400 for an unknown basin, not 404 as ADR-003 assumes, and also with HTTP 400 for a period without data. The client tells them apart by the message text; if that text changes, an unknown basin is reported as invalid data, which is still a failed retrieval.
 - STEP-03: ADR-003 does not cover other unexpected HTTP statuses (e.g. 403, 422). The client reports them as invalid data.
 - STEP-03: the basin list took 9 s to load (about 200 KB, one measurement on 2026-12-27). STEP-04 should consider this wait in the config flow; the request timeout is 30 s.
+- STEP-14: in `/workspace` (virtiofs mount), `git ls-files` sometimes returned nothing with exit code 0, so `pre-commit run --all-files` reported success without checking any file. It did not happen in a clone on ext4; the cause is not confirmed. Both Betterleaks hooks use `always_run` for this reason. If all other hooks show "no files to check", run them again.
+- STEP-14: the general hooks (private keys, file syntax, whitespace) run locally only; CI runs the secret scan, ruff, mypy and pytest.
 
 ## Changelog
 | Version | Date | Change |
 |---------|------|--------|
 | 0.1 | 2026-12-25 | Initial plan |
+| 0.2 | 2027-01-01 | Added STEP-14 (pre-commit hooks and secret scanning, ADR-008), to be done before STEP-04 |

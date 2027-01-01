@@ -8,6 +8,7 @@ dependencies = []
 [dependency-groups]
 dev = [
     "mypy",
+    "pre-commit>=4.7.0",
     # Pins the Home Assistant version we test against (ADR-007).
     "pytest-homeassistant-custom-component==0.13.375",
     "ruff",

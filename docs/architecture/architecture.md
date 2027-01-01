@@ -1,6 +1,6 @@
 # Architecture: HA Alplakes
 
-Status: Draft | Version: 0.1 | Date: 2026-12-25 | Spec version: 0.5
+Status: Draft | Version: 0.2 | Date: 2027-01-01 | Spec version: 0.5
 
 ## 1. Context and scope
 HA Alplakes is a Home Assistant custom integration, installed through HACS. It runs inside the user's Home Assistant instance and talks to one external system, the Alplakes API. There is no backend, and the integration stores no data outside Home Assistant.
@@ -26,6 +26,7 @@ flowchart LR
 - One coordinator per basin retrieves the model series every 3 h. A per-basin request cap enforces the fair-use limit ([ADR-005](adr/ADR-005-polling-and-retries.md)).
 - The sensor computes the current value from the in-memory series and handles the 48-hour outage window itself ([ADR-006](adr/ADR-006-outage-bridging.md)).
 - Python 3.14, ruff, mypy, pytest; CI runs hassfest, HACS validation and the tests; releases are manual GitHub releases ([ADR-007](adr/ADR-007-tooling-ci-release.md)).
+- Pre-commit hooks scan for secrets and run ruff and mypy; CI also scans the Git history for secrets ([ADR-008](adr/ADR-008-pre-commit-secret-scanning.md)).
 
 ## 3. Building blocks
 
@@ -122,7 +123,7 @@ There is no hosting. Users install the integration through HACS from the public 
 
 ## 6. Crosscutting concepts
 - **Personal data:** none. Requests contain only basin identifiers, time ranges and the User-Agent.
-- **Secrets:** none; the Alplakes API needs no key.
+- **Secrets:** none; the Alplakes API needs no key. Secret scanning before each commit and in CI keeps accidental secrets out of the public repository (ADR-008).
 - **Error handling:** the client maps all failures to four error kinds. The coordinator turns them into `UpdateFailed`, and the sensor bridges them for 48 h (ADR-006). The config flow shows them as "Alplakes is unreachable" (FR-011).
 - **Logging:** standard coordinator logging of failed updates. No values or extra data are logged.
 - **Fair use:** User-Agent on every request (NFR-005); 3-hour interval plus request cap (NFR-003).
@@ -155,6 +156,8 @@ There is no hosting. Users install the integration through HACS from the public 
 - Test: `uv run pytest`
 - Lint: `uv run ruff check . && uv run ruff format --check .`
 - Typecheck: `uv run mypy custom_components`
+- Git hooks: `uv run pre-commit install` once per clone; run all hooks with `uv run pre-commit run --all-files` (ADR-008)
+- Secret scan of the Git history: `uv run pre-commit run betterleaks-history --hook-stage manual --all-files`
 - Validation: CI workflow *validate* (hassfest, `hacs/action`)
 - Source code: `custom_components/alplakes/`, tests: `tests/`
 
@@ -162,3 +165,4 @@ There is no hosting. Users install the integration through HACS from the public 
 | Version | Date | Change |
 |---------|------|--------|
 | 0.1 | 2026-12-25 | Initial draft |
+| 0.2 | 2027-01-01 | Added pre-commit hooks and secret scanning (ADR-008) |

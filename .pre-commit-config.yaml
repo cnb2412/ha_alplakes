@@ -1,0 +1,56 @@
+# Checks before each commit (ADR-008).
+# Install once per clone: uv run pre-commit install
+
+repos:
+  - repo: https://github.com/betterleaks/betterleaks
+    rev: v2.0.3
+    hooks:
+      # Scans the staged changes only.
+      # always_run: an empty file list must never skip a secret scan silently.
+      - id: betterleaks
+        always_run: true
+      # Scans the whole Git history. CI runs it, so both scans share one version:
+      # uv run pre-commit run betterleaks-history --hook-stage manual --all-files
+      - id: betterleaks
+        alias: betterleaks-history
+        name: Detect hardcoded secrets in the Git history
+        entry: betterleaks git . --redact
+        always_run: true
+        stages: [manual]
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: check-json
+      - id: check-yaml
+      - id: check-toml
+      # Recorded API responses stay exactly as received.
+      - id: trailing-whitespace
+        exclude: ^tests/fixtures/
+      - id: end-of-file-fixer
+        exclude: ^tests/fixtures/
+
+  # Run through uv, so uv.lock alone determines the versions.
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check .
+        language: system
+        types_or: [python, pyi, toml]
+        pass_filenames: false
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --check .
+        language: system
+        types_or: [python, pyi, toml]
+        pass_filenames: false
+      - id: mypy
+        name: mypy
+        entry: uv run mypy custom_components
+        language: system
+        types_or: [python, pyi, toml]
+        pass_filenames: false
