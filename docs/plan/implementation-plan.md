@@ -75,7 +75,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Depends on:** STEP-06
 - **Done when:** Tests with frozen time for UC-002-AC5 and UC-005-AC3 pass, including a case with repeated entry reloads; DoD met.
 
-### [ ] STEP-08: UC-002 A1 – advance to the next time step
+### [x] STEP-08: UC-002 A1 – advance to the next time step
 - **Goal:** The sensor value follows the 3-hour time steps of the series without a new retrieval.
 - **Covers:** UC-002 (A1), FR-004, ADR-006
 - **Depends on:** STEP-06

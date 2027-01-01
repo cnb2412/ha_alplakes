@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.alplakes.client import TimeStep
-from custom_components.alplakes.coordinator import current_temperature
+from custom_components.alplakes.coordinator import current_temperature, next_time_step
 
 from .test_sensor import GET_SERIES, set_up_basins
 
@@ -40,6 +40,25 @@ def test_uc_002_ac1_latest_time_step_not_later_than_now(
     assert current_temperature(SERIES, now) == expected
     # The result does not depend on the order in which Alplakes sends the time steps.
     assert current_temperature(SERIES[::-1], now) == expected
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "expected_hour"),
+    [(9, 59, 10), (10, 0, 13), (14, 30, 16), (15, 59, 16), (16, 0, None)],
+)
+def test_uc_002_ac4_next_time_step_is_later_than_now(
+    hour: int, minute: int, expected_hour: int | None
+) -> None:
+    """UC-002-AC4, FR-004: the earliest later time step, or none after the last."""
+    now = datetime(2027, 1, 1, hour, minute, tzinfo=UTC)
+    expected = (
+        None
+        if expected_hour is None
+        else datetime(2027, 1, 1, expected_hour, tzinfo=UTC)
+    )
+
+    assert next_time_step(SERIES, now) == expected
+    assert next_time_step(SERIES[::-1], now) == expected
 
 
 async def test_nfr_008_series_is_retrieved_every_3_hours(
