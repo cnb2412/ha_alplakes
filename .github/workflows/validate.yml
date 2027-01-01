@@ -1,0 +1,33 @@
+name: validate
+
+# Checks the repository against the Home Assistant and HACS rules (NFR-001).
+# The daily run shows new rules before a release does.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: home-assistant/actions/hassfest@07f46fd2e19967768b5fd3000f91f857452b767c # 2026.11.0
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      # The latest tag is years old, so this pins a commit on main.
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main, 2026-06-08
+        with:
+          category: integration
+          comment: "false"
+          # Brand images follow in STEP-13; remove this line then.
+          ignore: brands

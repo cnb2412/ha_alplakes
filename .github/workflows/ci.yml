@@ -1,0 +1,41 @@
+name: ci
+
+# Runs the checks from the definition of done (ADR-007).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The secret scan needs the full history.
+          fetch-depth: 0
+      # Installs uv; uv takes the Python version from .python-version.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # --locked fails if uv.lock does not match pyproject.toml.
+      - run: uv sync --locked
+      # The checks run even if an earlier one failed, to show all problems at once.
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+        if: ${{ !cancelled() }}
+      - run: uv run mypy custom_components
+        if: ${{ !cancelled() }}
+      - run: uv run pytest
+        if: ${{ !cancelled() }}
+      # Building Betterleaks takes minutes, so the hook environments are cached.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() }}
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.pre-commit-config.yaml', '.python-version') }}
+      # Catches secrets when the local hooks were skipped (ADR-008).
+      - run: uv run pre-commit run betterleaks-history --hook-stage manual --all-files
+        if: ${{ !cancelled() }}
