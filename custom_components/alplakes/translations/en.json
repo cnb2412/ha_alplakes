@@ -43,7 +43,12 @@
   "entity": {
     "sensor": {
       "water_temperature": {
-        "name": "Water temperature"
+        "name": "Water temperature",
+        "state_attributes": {
+          "last_successful_retrieval": {
+            "name": "Last successful retrieval"
+          }
+        }
       }
     }
   }
