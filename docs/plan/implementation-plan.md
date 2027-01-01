@@ -49,7 +49,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
   - "Development & tooling" in `architecture.md` lists the commands to install and run the hooks.
 - **Notes:** New technology: pre-commit, Betterleaks. The Betterleaks hook scans staged changes only, so `pre-commit run --all-files` does not replace the history scan; CI needs a checkout with full history. Pin hooks and the CI scanner to the same fixed version, and GitHub Actions to a commit SHA. Exclude `tests/fixtures/` (recorded responses) from hooks that change files. Allow false positives individually, never by disabling a rule globally. Never commit the fake secrets.
 
-### [ ] STEP-04: UC-001 main, A1, A2, E1 – add a basin
+### [x] STEP-04: UC-001 main, A1, A2, E1 – add a basin
 - **Goal:** The lake swimmer can add the integration with a first basin, and further basins, through the UI.
 - **Covers:** UC-001 (main, A1, A2, E1), FR-001, FR-003, FR-011, FR-012 (readable identifier), FR-015, ADR-001
 - **Depends on:** STEP-03
@@ -206,6 +206,8 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-03: the basin list took 9 s to load (about 200 KB, one measurement on 2026-12-27). STEP-04 should consider this wait in the config flow; the request timeout is 30 s.
 - STEP-14: in `/workspace` (virtiofs mount), `git ls-files` sometimes returned nothing with exit code 0, so `pre-commit run --all-files` reported success without checking any file. It did not happen in a clone on ext4; the cause is not confirmed. Both Betterleaks hooks use `always_run` for this reason. If all other hooks show "no files to check", run them again.
 - STEP-14: the general hooks (private keys, file syntax, whitespace) run locally only; CI runs the secret scan, ruff, mypy and pytest.
+- STEP-04: Home Assistant stores the subentry title when a basin is added. Basins added before STEP-12 therefore keep the readable identifier as their title in the integration page, while the device name follows the data file. STEP-12 must decide whether to update existing titles.
+- STEP-04: on the same virtiofs mount, `git diff` also sometimes returned nothing despite changes. `pre-commit run --all-files` then reports "files were modified by this hook" for hooks that change nothing. All hooks passed in a copy on a local file system.
 
 ## Changelog
 | Version | Date | Change |
