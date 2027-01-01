@@ -56,7 +56,7 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Done when:** Tests for UC-001-AC1, UC-001-AC3, UC-001-AC5, UC-001-AC6, UC-001-AC7 and UC-001-AC8 pass; DoD from CLAUDE.md met.
 - **Notes:** New technology: config flow and config subentry flow. The sensor exists but stays unavailable; retrieval follows in STEP-06.
 
-### [ ] STEP-05: UC-001 E2 – reject duplicates
+### [x] STEP-05: UC-001 E2 – reject duplicates
 - **Goal:** A basin can't be configured twice, and there is only one Alplakes config entry.
 - **Covers:** UC-001 (E2), FR-006, ADR-001
 - **Depends on:** STEP-04

@@ -34,6 +34,9 @@
       },
       "error": {
         "cannot_connect": "Alplakes is unreachable. Submit to try again."
+      },
+      "abort": {
+        "already_configured": "This basin is already configured."
       }
     }
   },

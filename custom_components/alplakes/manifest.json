@@ -8,5 +8,6 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/cnb2412/ha_alplakes/issues",
   "requirements": [],
+  "single_config_entry": true,
   "version": "0.0.0"
 }

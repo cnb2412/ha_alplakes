@@ -205,3 +205,62 @@ def test_uc_001_ac7_message_says_alplakes_is_unreachable() -> None:
 
     for flow in (texts["config"], texts["config_subentries"]["basin"]):
         assert "Alplakes is unreachable" in flow["error"]["cannot_connect"]
+
+
+async def test_uc_001_ac9_reject_basin_that_is_already_configured(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """UC-001-AC9, FR-006: no second configured basin or sensor is created."""
+    aioclient_mock.get(METADATA_URL, json=METADATA)
+    entry = await add_first_basin(hass, "upperzurich")
+    subentries = dict(entry.subentries)
+
+    result = await start_subentry_flow(hass, entry)
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"basin": "upperzurich"}
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert dict(entry.subentries) == subentries
+    sensors = er.async_entries_for_config_entry(entity_registry, entry.entry_id)
+    assert len(sensors) == 1
+
+
+def test_uc_001_ac9_message_says_basin_is_already_configured() -> None:
+    """UC-001-AC9: the dialog has the text for the rejection."""
+    path = Path(__file__).parents[1] / "custom_components/alplakes/translations/en.json"
+    texts = json.loads(path.read_text())
+
+    abort = texts["config_subentries"]["basin"].get("abort", {})
+    assert "basin is already configured" in abort.get("already_configured", "")
+
+
+async def test_fr_006_integration_cannot_be_added_twice(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """FR-006, ADR-001: there is only one Alplakes config entry."""
+    aioclient_mock.get(METADATA_URL, json=METADATA)
+    entry = await add_first_basin(hass, "aegeri")
+
+    result = await start_entry_flow(hass)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
+    assert hass.config_entries.async_entries("alplakes") == [entry]
+
+
+async def test_fr_006_parallel_dialogs_create_one_entry(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """FR-006, ADR-001: a dialog that was already open cannot add a second entry."""
+    aioclient_mock.get(METADATA_URL, json=METADATA)
+    await start_entry_flow(hass)
+
+    entry = await add_first_basin(hass, "aegeri")
+
+    assert hass.config_entries.flow.async_progress_by_handler("alplakes") == []
+    assert hass.config_entries.async_entries("alplakes") == [entry]
