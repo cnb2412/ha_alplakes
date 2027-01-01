@@ -1,6 +1,6 @@
 # Architecture: HA Alplakes
 
-Status: Draft | Version: 0.3 | Date: 2027-01-01 | Spec version: 0.6
+Status: Draft | Version: 0.4 | Date: 2027-01-01 | Spec version: 0.6
 
 ## 1. Context and scope
 HA Alplakes is a Home Assistant custom integration, installed through HACS. It runs inside the user's Home Assistant instance and talks to one external system, the Alplakes API. There is no backend, and the integration stores no data outside Home Assistant.
@@ -23,7 +23,7 @@ flowchart LR
 - The sensor's `unique_id` and the device are derived from the Alplakes basin identifier ([ADR-002](adr/ADR-002-sensor-identity.md)).
 - A small client module inside the integration calls two Alplakes endpoints through the Home Assistant HTTP session ([ADR-003](adr/ADR-003-alplakes-client.md)).
 - Basin names come from a data file in the integration ([ADR-004](adr/ADR-004-basin-names.md)).
-- One coordinator per basin retrieves the model series every 3 h. A per-basin request cap enforces the fair-use limit ([ADR-005](adr/ADR-005-polling-and-retries.md)).
+- One coordinator per basin retrieves the model series every 3 h. A request cap enforces the fair-use limits ([ADR-005](adr/ADR-005-polling-and-retries.md)).
 - The sensor computes the current value from the in-memory series and handles the 48-hour outage window itself ([ADR-006](adr/ADR-006-outage-bridging.md)).
 - Python 3.14, ruff, mypy, pytest; CI runs hassfest, HACS validation and the tests; releases are manual GitHub releases ([ADR-007](adr/ADR-007-tooling-ci-release.md)).
 - Pre-commit hooks scan for secrets and run ruff and mypy; CI also scans the Git history for secrets ([ADR-008](adr/ADR-008-pre-commit-secret-scanning.md)).
@@ -57,8 +57,8 @@ flowchart TB
 | Setup / unload | Sets up one coordinator and sensor per subentry. Reloads the entry when a subentry is added or removed, and stops the coordinators on unload. | FR-006, FR-007, FR-014, UC-001, UC-004 | ADR-001, ADR-005 |
 | Config flow and basin subentry flow | Creates the single entry together with the first basin, then adds further basins. Lists the basins without research variants and with their names. Rejects duplicates. Shows an error and creates nothing when Alplakes is unreachable. | FR-001, FR-006, FR-011, FR-012, UC-001 | ADR-001, ADR-004 |
 | Basin names data file | Maps a basin identifier to its English name, with a readable fallback for unknown basins. | FR-012 | ADR-004 |
-| Alplakes client | Two calls: the basin list (`1d/metadata`) and the top-layer series (`1d/point`, depth 0, window from 6 h ago to an open end). Sets the User-Agent and a timeout, and maps failures to four error kinds: unreachable, rate-limited, basin unknown, invalid data. | FR-004, FR-008, FR-011, FR-012, NFR-005 | ADR-003 |
-| Request cap | Records each basin's request times in a sliding 24-hour window and refuses a 25th request. Lives at integration level, so it survives entry reloads. | NFR-003 | ADR-005 |
+| Alplakes client | Two calls: the basin list (`1d/metadata`) and the top-layer series (`1d/point`, depth 0, window from 6 h ago to an open end). Sets the User-Agent and a timeout, and maps failures to four error kinds: unreachable, rate-limited, basin unknown, invalid data. Asks the request cap before each series request; a refused request is a failure of its own kind. | FR-004, FR-008, FR-011, FR-012, NFR-005 | ADR-003 |
+| Request cap | Records each basin's request times in a sliding 24-hour window and refuses a 25th request. Refuses series requests for all basins within 1 hour after a series request was answered with HTTP 429. Lives at integration level, so it survives entry reloads, which retrieve at once. | NFR-003 | ADR-005 |
 | Basin coordinator | Retrieves the series every 3 h and raises `UpdateFailed` on failure. Keeps the last good series and the time of the last success in memory only. | NFR-008, FR-008, FR-015, UC-005 | ADR-005, ADR-006 |
 | Water temperature sensor | Shows the value (°C) of the latest time step not later than now. Available only if a series exists and the last success is less than 48 h ago. A timer fires at the next time step or at the 48-hour limit. Attributes: last successful retrieval, attribution. Stable `unique_id`. | FR-003, FR-004, FR-005, FR-008, FR-009, FR-010, FR-015, UC-002, UC-003, UC-005 | ADR-002, ADR-006 |
 | User documentation (README) | States that the values are simulated, that accuracy varies (with a link to Alplakes), and the attribution. | NFR-007 | — |
@@ -124,7 +124,7 @@ There is no hosting. Users install the integration through HACS from the public 
 ## 6. Crosscutting concepts
 - **Personal data:** none. Requests contain only basin identifiers, time ranges and the User-Agent.
 - **Secrets:** none; the Alplakes API needs no key. Secret scanning before each commit and in CI keeps accidental secrets out of the public repository (ADR-008).
-- **Error handling:** the client maps all failures to four error kinds. The coordinator turns them into `UpdateFailed`, and the sensor bridges them for 48 h (ADR-006). The config flow shows them as "Alplakes is unreachable" (FR-011).
+- **Error handling:** the client maps all Alplakes failures to four error kinds and reports requests refused by the request cap as a fifth. The coordinator turns them into `UpdateFailed`, and the sensor bridges them for 48 h (ADR-006). The config flow shows them as "Alplakes is unreachable" (FR-011).
 - **Logging:** standard coordinator logging of failed updates. No values or extra data are logged.
 - **Fair use:** User-Agent on every request (NFR-005); 3-hour interval plus request cap for model series; basin list requests are exempt (NFR-003).
 - **Licensing:** the attribution "Data: Alplakes, Eawag (CC BY 4.0)" is a sensor attribute (FR-010) and appears in the README (NFR-007).
@@ -135,7 +135,7 @@ There is no hosting. Users install the integration through HACS from the public 
 |-----|---------------|-------|-------------|
 | NFR-001 | Repository layout and manifest follow HACS and Home Assistant rules. | Repository root, `manifest.json`, `hacs.json` | CI workflow *validate* (hassfest, `hacs/action`) |
 | NFR-002 | Basin picked from a list in one flow; no YAML. | Config flow | Manual test on a fresh instance (UC-001-AC4) |
-| NFR-003 | 3-hour interval; per-basin cap of 24 in a sliding 24 h; next attempt after a 429 is at least 3 h later. The first request after a start and requests for the basin list are not counted. | Coordinator, request cap | Unit tests with frozen time |
+| NFR-003 | 3-hour interval; per-basin cap of 24 in a sliding 24 h; no series request for any basin within 1 h after a 429, also across entry reloads. Requests for the basin list are not counted. The history starts empty with Home Assistant, so the first request after a start ignores earlier ones. | Coordinator, request cap | Unit tests with frozen time |
 | NFR-005 | User-Agent built in one place from name, manifest version and repository URL. | Alplakes client | Unit test checking every request |
 | NFR-006 | Independent coordinators; failures bridged for 48 h from the cached series. | Coordinator, sensor | Tests for UC-005; season run on the owner's instance |
 | NFR-007 | README section on simulated values, accuracy link and attribution. | `README.md` | Review checklist before release |
@@ -167,3 +167,4 @@ There is no hosting. Users install the integration through HACS from the public 
 | 0.1 | 2026-12-25 | Initial draft |
 | 0.2 | 2027-01-01 | Added pre-commit hooks and secret scanning (ADR-008) |
 | 0.3 | 2027-01-01 | Requests for the basin list are exempt from NFR-003 (spec v0.6) |
+| 0.4 | 2027-01-01 | The request cap also keeps the 1-hour pause after HTTP 429, because an entry reload retrieves at once (STEP-07) |

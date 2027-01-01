@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.json import json_loads
 
 from .const import DOMAIN, REPOSITORY_URL
+from .request_cap import async_get_request_cap
 
 API_URL = "https://alplakes-api.eawag.ch"
 MODEL = "simstrat"
@@ -47,6 +48,10 @@ class AlplakesInvalidDataError(AlplakesError):
     """Alplakes answered with something the integration cannot use."""
 
 
+class AlplakesRequestRefusedError(AlplakesError):
+    """The request was not sent, to respect the fair-use limits (NFR-003)."""
+
+
 class TimeStep(NamedTuple):
     """The top-layer temperature (°C) of a basin at one point in time."""
 
@@ -70,12 +75,24 @@ class AlplakesClient:
 
     async def async_get_series(self, basin: str) -> list[TimeStep]:
         """Return the top-layer model series of a basin, including the forecast."""
+        # NFR-003 limits model series requests only, not the basin list.
+        request_cap = async_get_request_cap(self._hass)
+        if not request_cap.async_acquire(basin):
+            raise AlplakesRequestRefusedError(
+                f"Request for {basin} not sent, to respect the fair-use limits"
+            )
+
         now = dt_util.utcnow()
         start = (now - SERIES_LOOKBACK).strftime("%Y%m%d%H%M")
-        # Depth 0 returns the closest computed depth, which is the top layer (FR-004).
-        status, body = await self._async_get(
-            f"/simulations/1d/point/{MODEL}/{basin}/{start}/{SERIES_END}/0"
-        )
+        try:
+            # Depth 0 returns the closest computed depth, which is the top layer
+            # (FR-004).
+            status, body = await self._async_get(
+                f"/simulations/1d/point/{MODEL}/{basin}/{start}/{SERIES_END}/0"
+            )
+        except AlplakesRateLimitedError:
+            request_cap.async_rate_limited()
+            raise
         if _is_basin_unknown(status, body, basin):
             raise AlplakesBasinUnknownError(f"Alplakes does not offer {basin}")
         if status != HTTPStatus.OK:
@@ -95,12 +112,14 @@ class AlplakesClient:
                 ) as response,
             ):
                 status = response.status
+                # Before reading the body: if that fails, the pause must still start
+                # (NFR-003).
+                if status == HTTPStatus.TOO_MANY_REQUESTS:
+                    raise AlplakesRateLimitedError("Too many requests")
                 body = await response.read()
         except (ClientError, TimeoutError) as err:
             raise AlplakesUnreachableError(f"Request failed: {err!r}") from err
 
-        if status == HTTPStatus.TOO_MANY_REQUESTS:
-            raise AlplakesRateLimitedError("Too many requests")
         if status >= HTTPStatus.INTERNAL_SERVER_ERROR:
             raise AlplakesUnreachableError(f"HTTP status {status}")
         return status, body
