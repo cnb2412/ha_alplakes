@@ -95,17 +95,18 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Done when:** Tests for UC-004-AC1 to UC-004-AC6 pass; DoD met.
 - **Notes:** Needed no new production code: Home Assistant removes the sensor and the device together with the subentry, and the entry reload from STEP-04 ends the requests. Decision made by Claude on the owner's behalf: the brief unavailability of the other sensors (see "Discovered work") is accepted for now, because it follows from ADR-001.
 
-### [ ] STEP-11: Prepare release 0.1.0
+### [x] STEP-11: Prepare release 0.1.0
 - **Goal:** A documented, versioned state ready for the owner to release.
 - **Covers:** NFR-007
 - **Depends on:** STEP-02, STEP-05, STEP-07, STEP-09, STEP-10
 - **Done when:** `README.md` covers installation through HACS as a custom repository, adding and removing basins, and states (1) values are simulated, not measured, (2) accuracy varies by lake, with a link to the Alplakes accuracy view, (3) the attribution; version in `manifest.json` is 0.1.0; CI is green on main.
+- **Notes:** Decisions made by Claude on the owner's behalf: (1) the README describes both ways to install, because HACS is built into Home Assistant as the Marketplace since 2026.11 and the minimum version is 2026.10.0; (2) the accuracy link is https://www.alplakes.eawag.ch/performance, which shows the error (RMSE) per lake and model; (3) a test checks the three statements of NFR-007.
 
 ### [ ] MANUAL-02 [manual]: Release 0.1.0 and go live
 - **Goal:** Milestone 1 runs on the owner's instance.
 - **Covers:** G-03 (start of the season run)
 - **Depends on:** STEP-11
-- **Owner provides:** Create the GitHub release with tag `v0.1.0` and confirm the release workflow is green. On your Home Assistant, add `https://github.com/cnb2412/ha_alplakes` as a HACS custom repository (type Integration), install it, restart, add one basin, and report to Claude the sensor state and attributes after the first retrieval, plus any log warnings.
+- **Owner provides:** Create the GitHub release with tag `v0.1.0` and confirm the release workflow is green. On your Home Assistant, add `https://github.com/cnb2412/ha_alplakes` as a HACS custom repository (type Integration; on Home Assistant 2026.11 or newer: **Settings > Marketplace > Add from link**), install it, restart, add one basin, and report to Claude the sensor state and attributes after the first retrieval, plus any log warnings.
 
 ## Milestone 2: HACS default store
 Releasable state: version 0.2.0 with English basin names, submitted to the HACS default store.
@@ -215,6 +216,7 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-07: an entry reload (basin added or removed) discards the retrieved model series. If the retrieval after the reload fails or is refused by the request cap, all sensors are unavailable until the next successful retrieval, although FR-008 requires 48 h of bridging. STEP-09 must keep the series across reloads, but not across Home Assistant restarts (FR-015). Result: done in STEP-09.
 - STEP-07: a basin added within 1 hour after an HTTP 429 shows its first value only after about 3 h, because its first request is refused and the next one follows at the regular interval. NFR-003 would allow that first request.
 - STEP-10: adding or removing a basin reloads the entry (ADR-001), so the sensors of all other basins are unavailable for a moment before they show their value again. An automation with a numeric threshold (UC-003) may trigger again because of this. Decide whether UC-004-AC3 allows it; avoiding it needs a new ADR, because ADR-001 requires the reload.
+- STEP-11: since Home Assistant 2026.11, HACS is built in as the Marketplace (https://hacs.xyz/docs/marketplace/). `hacs/default`, `hacs.json` and the HACS action stay in use. The spec (NFR-001, NFR-002), ADR-007 and STEP-13 only mention HACS; check the wording and the Marketplace publishing rules before STEP-13.
 
 ## Changelog
 | Version | Date | Change |
