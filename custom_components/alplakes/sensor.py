@@ -9,15 +9,21 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .basin_names import basin_name
 from .const import ATTRIBUTION, DOMAIN
-from .coordinator import AlplakesConfigEntry, BasinCoordinator, current_temperature
+from .coordinator import (
+    AlplakesConfigEntry,
+    BasinCoordinator,
+    current_temperature,
+    next_time_step,
+)
 
 SENSOR_KEY = "water_temperature"
 ATTR_LAST_SUCCESSFUL_RETRIEVAL = "last_successful_retrieval"
@@ -56,6 +62,12 @@ class WaterTemperatureSensor(CoordinatorEntity[BasinCoordinator], SensorEntity):
             name=basin_name(basin),
             entry_type=DeviceEntryType.SERVICE,
         )
+        self._cancel_timer: CALLBACK_TYPE | None = None
+        self._timer_job = HassJob(
+            self._async_time_step_reached,
+            f"{coordinator.name} next time step",
+            cancel_on_shutdown=True,
+        )
 
     @property
     @override
@@ -76,3 +88,42 @@ class WaterTemperatureSensor(CoordinatorEntity[BasinCoordinator], SensorEntity):
     def extra_state_attributes(self) -> dict[str, datetime]:
         """Return the time of the last successful retrieval (FR-005)."""
         return {ATTR_LAST_SUCCESSFUL_RETRIEVAL: self.coordinator.data.retrieved_at}
+
+    @override
+    async def async_will_remove_from_hass(self) -> None:
+        """Stop the timer."""
+        self._async_stop_timer()
+        await super().async_will_remove_from_hass()
+
+    @callback
+    @override
+    def _handle_coordinator_update(self) -> None:
+        """Show the result of a retrieval."""
+        self._async_schedule_next_time_step()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _async_time_step_reached(self, _: datetime) -> None:
+        """Show the value of the time step that has just been reached (FR-004)."""
+        self._async_schedule_next_time_step()
+        self.async_write_ha_state()
+
+    @callback
+    def _async_schedule_next_time_step(self) -> None:
+        """Set the timer to the next time step, replacing an earlier timer (ADR-006)."""
+        self._async_stop_timer()
+        # No data before the first successful retrieval (FR-015).
+        if self.coordinator.data is None:
+            return
+        time = next_time_step(self.coordinator.data.series, dt_util.utcnow())
+        if time is not None:
+            self._cancel_timer = async_track_point_in_utc_time(
+                self.hass, self._timer_job, time
+            )
+
+    @callback
+    def _async_stop_timer(self) -> None:
+        """Stop the timer if it is set."""
+        if self._cancel_timer is not None:
+            self._cancel_timer()
+            self._cancel_timer = None

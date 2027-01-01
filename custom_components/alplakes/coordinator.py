@@ -65,3 +65,8 @@ def current_temperature(series: Iterable[TimeStep], now: datetime) -> float | No
     if not past:
         return None
     return max(past, key=lambda step: step.time).temperature
+
+
+def next_time_step(series: Iterable[TimeStep], now: datetime) -> datetime | None:
+    """Return the time of the earliest time step later than now, if any."""
+    return min((step.time for step in series if step.time > now), default=None)

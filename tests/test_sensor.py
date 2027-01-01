@@ -131,6 +131,71 @@ async def test_uc_002_ac3_carries_the_attribution(hass: HomeAssistant) -> None:
         assert state.attributes["attribution"] == ATTRIBUTION
 
 
+async def test_uc_002_ac4_advances_to_the_next_time_step(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """UC-002-AC4, FR-004: at 16:00 the value changes without a new retrieval."""
+    freezer.move_to(NOW)
+    with patch(GET_SERIES, AsyncMock(return_value=series(5.0, 6.0, 7.0))) as get_series:
+        await set_up_basins(hass, "upperzurich")
+
+        for time, expected in (
+            (datetime(2027, 1, 1, 15, 59, 59, tzinfo=UTC), 6.0),
+            (datetime(2027, 1, 1, 16, tzinfo=UTC), 7.0),
+        ):
+            freezer.move_to(time)
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+            state = get_state(hass)
+            assert float(state.state) == expected
+            assert state.attributes["last_successful_retrieval"] == NOW
+
+    assert get_series.await_count == 1
+
+
+async def test_uc_002_ac4_advances_at_every_time_step(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """UC-002-AC4, FR-004: several time steps pass between two retrievals."""
+    freezer.move_to(NOW)
+    hourly = [
+        TimeStep(datetime(2027, 1, 1, hour, tzinfo=UTC), float(hour))
+        for hour in (14, 15, 16)
+    ]
+    with patch(GET_SERIES, AsyncMock(return_value=hourly)) as get_series:
+        await set_up_basins(hass, "upperzurich")
+        assert float(get_state(hass).state) == 14.0
+
+        for hour in (15, 16):
+            freezer.move_to(datetime(2027, 1, 1, hour, tzinfo=UTC))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert float(get_state(hass).state) == float(hour)
+
+    assert get_series.await_count == 1
+
+
+async def test_adr_006_unload_stops_the_time_step_timer(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """ADR-006: a removed sensor does not write its state at the next time step."""
+    freezer.move_to(NOW)
+    with patch(GET_SERIES, AsyncMock(return_value=series(5.0, 6.0, 7.0))):
+        entry = await set_up_basins(hass, "upperzurich")
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+        with patch(
+            "custom_components.alplakes.sensor.WaterTemperatureSensor"
+            ".async_write_ha_state"
+        ) as write_state:
+            freezer.move_to(datetime(2027, 1, 1, 16, tzinfo=UTC))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    write_state.assert_not_called()
+
+
 async def test_uc_002_ac6_new_retrieval_replaces_value_and_time(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
