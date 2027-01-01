@@ -1,6 +1,6 @@
 # UC-005: Bridge an Alplakes outage
 
-Status: Draft | Date: 2026-12-24 | Spec version: 0.4
+Status: Draft | Date: 2027-01-01 | Spec version: 0.6
 
 **Primary actor:** Alplakes API (triggers by failing); observed by the lake swimmer
 **Goals:** G-03
@@ -18,7 +18,7 @@ Status: Draft | Date: 2026-12-24 | Spec version: 0.4
 5. The system shows the temperature from the new model series and the time of this retrieval, as described in UC-002.
 
 ## Alternative flows
-- **A1 (from step 1):** Alplakes rejects the request as too frequent (HTTP 429). The system sends no further request within 1 hour after this response. Continues at step 2.
+- **A1 (from step 1):** Alplakes rejects the request as too frequent (HTTP 429). The system sends no further request for a model series within 1 hour after this response. Continues at step 2.
 - **A2 (from step 1):** Alplakes no longer offers the configured basin. The system handles this as a failed retrieval. Continues at step 2; if Alplakes never offers the basin again, E1 follows.
 
 ## Error flows
@@ -35,7 +35,7 @@ Status: Draft | Date: 2026-12-24 | Spec version: 0.4
 ## Acceptance criteria
 - **UC-005-AC1 (main):** Given the last successful retrieval was at time T and retrievals fail since then, when the current time is T + 47 hours, then the sensor shows the temperature at the latest time step not later than the current time from the model series retrieved at T, and the time of the last successful retrieval is T.
 - **UC-005-AC2 (main):** Given retrievals failed after T, when a retrieval succeeds at T + 20 hours, then the sensor shows the temperature from the new model series and T + 20 hours as the time of the last successful retrieval.
-- **UC-005-AC3 (A1):** Given Alplakes answers a request with HTTP 429, then no further request is sent within 1 hour after that response, and no more than 24 requests per configured basin are sent within any 24-hour window.
+- **UC-005-AC3 (A1):** Given Alplakes answers a request for a model series with HTTP 429, then no further request for a model series is sent within 1 hour after that response, and no more than 24 requests per configured basin are sent within any 24-hour window.
 - **UC-005-AC4 (A2):** Given Alplakes no longer offers basin X, then retrievals for X count as failed, and the sensor of X behaves as in UC-005-AC1 and UC-005-AC5.
 - **UC-005-AC5 (E1):** Given the last successful retrieval was at time T, when the current time passes T + 48 hours without a successful retrieval, then the sensor is unavailable; when a retrieval later succeeds, the sensor shows values again.
 - **UC-005-AC6 (E2):** Given a model series was retrieved before a Home Assistant restart and no retrieval has succeeded since the restart, then the sensor is unavailable; after the first successful retrieval, it shows values.

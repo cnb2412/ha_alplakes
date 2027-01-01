@@ -1,6 +1,6 @@
 # Specification: HA Alplakes
 
-Status: Approved | Version: 0.5 | Date: 2026-12-25 | Brief: [docs/brief.md](../brief.md)
+Status: Approved | Version: 0.6 | Date: 2027-01-01 | Brief: [docs/brief.md](../brief.md)
 
 ## 1. Scope
 This version covers a Home Assistant custom integration, distributed through HACS. It provides the current surface water temperature of Alplakes lake basins as sensors. The user adds one or more basins through the Home Assistant UI. Each basin gets one temperature sensor (°C) that shows when data was last retrieved successfully. All values come from the Alplakes one-dimensional lake model; they are simulated, not measured. The integration gives the required attribution, follows the Alplakes fair-use rules, and bridges short Alplakes outages.
@@ -53,7 +53,7 @@ This version covers a Home Assistant custom integration, distributed through HAC
 |----|----------|--------------------------|-----------|-------|--------|
 | NFR-001 | constraint | The integration MUST be distributed as a HACS custom integration from a public repository and MUST pass the validation checks that HACS and Home Assistant publish for custom integrations with zero errors. | Precondition for the HACS default store. | G-04 | Active |
 | NFR-002 | usability | A first-time user MUST be able to add one basin, starting after installation through HACS, in under 5 minutes. | Brief goal and success metric. | G-01 | Active |
-| NFR-003 | compliance | Not counting the first request for each configured basin after Home Assistant starts, the system MUST NOT send more than 24 requests per configured basin within any 24-hour window, and MUST NOT send another request within 1 hour after receiving an HTTP 429 response. | Alplakes fair-use rules; data changes once a day. Request history is not kept across restarts (FR-015), so the first request after a start cannot respect earlier requests. | G-03 | Active |
+| NFR-003 | compliance | Not counting requests for the basin list and the first request for each configured basin after Home Assistant starts, the system MUST NOT send more than 24 requests per configured basin within any 24-hour window, and MUST NOT send another request within 1 hour after receiving an HTTP 429 response. | Alplakes fair-use rules; data changes once a day. Request history is not kept across restarts (FR-015), so the first request after a start cannot respect earlier requests. The basin list is only requested while the user adds a basin, and the user must be able to try again (FR-011). | G-03 | Active |
 | NFR-004 | performance | In normal operation, new 1D model output MUST be shown by the water temperature sensor no later than 6 hours after Alplakes publishes it. | Keeps the value "current" while respecting NFR-003. | G-02 | Deprecated (v0.2): the publication time is not documented, so this is not testable; replaced by NFR-008. |
 | NFR-005 | compliance | 100 % of requests to the Alplakes API MUST carry a User-Agent that names the integration, its version and its public repository URL. | Alplakes may block clients with generic User-Agents. | G-03 | Active |
 | NFR-006 | reliability | The water temperature sensor MUST be available at least 99 % of the time over a swimming season (May–September), excluding periods in which the Alplakes API is unavailable. | Brief success metric. | G-03 | Active |
@@ -102,3 +102,4 @@ None.
 | 0.4 | 2026-12-24 | Added FR-014: no requests for a basin after it is removed (gap found while writing UC-004). | no |
 | 0.4 | 2026-12-24 | Deprecated FR-013, replaced by FR-015: the sensor is unavailable until the first successful retrieval since Home Assistant last started; model series are not kept across restarts. | yes |
 | 0.5 | 2026-12-25 | Changed NFR-003: the first request for each configured basin after Home Assistant starts is not counted against the request limit or the pause after HTTP 429, because request history is not kept across restarts (gap found in ADR-005). | yes |
+| 0.6 | 2027-01-01 | Changed NFR-003: requests for the basin list are not counted against the request limit or the pause after HTTP 429, because FR-011 lets the user try again at once while adding a basin (gap found in STEP-04). | yes |

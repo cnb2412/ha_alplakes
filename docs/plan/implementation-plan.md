@@ -1,7 +1,7 @@
 # Implementation Plan: HA Alplakes
 
-Status: Draft | Version: 0.2 | Date: 2027-01-01
-Based on: Spec 0.5, Architecture 0.2
+Status: Draft | Version: 0.3 | Date: 2027-01-01
+Based on: Spec 0.6, Architecture 0.3
 
 Legend: [ ] open · [~] in progress · [x] done · [-] dropped
 
@@ -208,9 +208,11 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-14: the general hooks (private keys, file syntax, whitespace) run locally only; CI runs the secret scan, ruff, mypy and pytest.
 - STEP-04: Home Assistant stores the subentry title when a basin is added. Basins added before STEP-12 therefore keep the readable identifier as their title in the integration page, while the device name follows the data file. STEP-12 must decide whether to update existing titles.
 - STEP-04: on the same virtiofs mount, `git diff` also sometimes returned nothing despite changes. `pre-commit run --all-files` then reports "files were modified by this hook" for hooks that change nothing. All hooks passed in a copy on a local file system.
+- STEP-04: NFR-003 forbids another request within 1 hour after an HTTP 429, but FR-011 and UC-001 E1 let the user try again in the dialog, also after a 429. The dialog sends the basin list request again at once. Result: spec v0.6 exempts the basin list from NFR-003; STEP-07 limits model series requests only.
 
 ## Changelog
 | Version | Date | Change |
 |---------|------|--------|
 | 0.1 | 2026-12-25 | Initial plan |
 | 0.2 | 2027-01-01 | Added STEP-14 (pre-commit hooks and secret scanning, ADR-008), to be done before STEP-04 |
+| 0.3 | 2027-01-01 | Updated to spec v0.6: STEP-07 does not limit requests for the basin list (NFR-003) |
