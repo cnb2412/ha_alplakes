@@ -81,11 +81,12 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 - **Depends on:** STEP-06
 - **Done when:** Test for UC-002-AC4 passes with time travel; DoD met.
 
-### [ ] STEP-09: UC-005 and UC-002 E1 – bridge an Alplakes outage
+### [x] STEP-09: UC-005 and UC-002 E1 – bridge an Alplakes outage
 - **Goal:** After failed retrievals the sensor keeps showing values from the last series for 48 h, then becomes unavailable; after a restart it waits for the first success.
 - **Covers:** UC-005 (main, A2, E1, E2), UC-002 (E1), UC-003 (E1), FR-008, FR-015, ADR-006
 - **Depends on:** STEP-08
 - **Done when:** Tests for UC-002-AC7, UC-005-AC1, UC-005-AC2, UC-005-AC4, UC-005-AC5, UC-005-AC6 and UC-003-AC4 pass; DoD met.
+- **Notes:** Decisions made by Claude on the owner's behalf: (1) the last series of each basin is kept in memory at integration level, like the request history, so an entry reload does not end the bridging; (2) the series is dropped when its basin or the integration is removed, so a basin that is added again starts unavailable (FR-015); (3) at exactly 48 h the sensor is already unavailable ("once 48 hours have passed", FR-008).
 
 ### [ ] STEP-10: UC-004 – remove a basin
 - **Goal:** Removing a basin removes its sensor and ends all requests for it, without affecting other basins.
@@ -210,7 +211,7 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-04: on the same virtiofs mount, `git diff` also sometimes returned nothing despite changes. `pre-commit run --all-files` then reports "files were modified by this hook" for hooks that change nothing. All hooks passed in a copy on a local file system.
 - STEP-04: NFR-003 forbids another request within 1 hour after an HTTP 429, but FR-011 and UC-001 E1 let the user try again in the dialog, also after a 429. The dialog sends the basin list request again at once. Result: spec v0.6 exempts the basin list from NFR-003; STEP-07 limits model series requests only.
 - STEP-07: ADR-005 states that the 3-hour interval alone keeps the 1-hour pause after an HTTP 429. That does not hold for an entry reload, which retrieves at once. The request cap therefore also keeps the pause; the decision in ADR-005 is unchanged.
-- STEP-07: an entry reload (basin added or removed) discards the retrieved model series. If the retrieval after the reload fails or is refused by the request cap, all sensors are unavailable until the next successful retrieval, although FR-008 requires 48 h of bridging. STEP-09 must keep the series across reloads, but not across Home Assistant restarts (FR-015).
+- STEP-07: an entry reload (basin added or removed) discards the retrieved model series. If the retrieval after the reload fails or is refused by the request cap, all sensors are unavailable until the next successful retrieval, although FR-008 requires 48 h of bridging. STEP-09 must keep the series across reloads, but not across Home Assistant restarts (FR-015). Result: done in STEP-09.
 - STEP-07: a basin added within 1 hour after an HTTP 429 shows its first value only after about 3 h, because its first request is refused and the next one follows at the regular interval. NFR-003 would allow that first request.
 
 ## Changelog
