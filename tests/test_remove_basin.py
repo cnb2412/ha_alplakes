@@ -27,7 +27,7 @@ from .test_client import METADATA, METADATA_URL, SERIES_URL
 from .test_request_cap import START, answer_with, count_requests
 from .test_sensor import GET_SERIES, SENSOR, get_state, set_up_basins
 
-OTHER_SENSOR = "sensor.aegeri_water_temperature"
+OTHER_SENSOR = "sensor.lake_aegeri_water_temperature"
 
 
 type RemoveBasin = Callable[[ConfigEntry, str], Awaitable[None]]

@@ -24,6 +24,8 @@ constraint-dependencies = [
 ]
 
 [tool.ruff.lint]
+# The en dash is part of basin names, e.g. "Lake Lucerne – Urnersee" (FR-012).
+allowed-confusables = ["–"]
 select = [
     "ASYNC", # async pitfalls, e.g. blocking calls
     "B",     # likely bugs

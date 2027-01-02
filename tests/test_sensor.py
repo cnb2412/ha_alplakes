@@ -15,10 +15,11 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.alplakes.basin_names import basin_name
 from custom_components.alplakes.client import AlplakesUnreachableError, TimeStep
 
 GET_SERIES = "custom_components.alplakes.client.AlplakesClient.async_get_series"
-SENSOR = "sensor.upperzurich_water_temperature"
+SENSOR = "sensor.lake_zurich_upper_lake_water_temperature"
 ATTRIBUTION = "Data: Alplakes, Eawag (CC BY 4.0)"
 NOW = datetime(2027, 1, 1, 14, 30, tzinfo=UTC)
 
@@ -33,7 +34,10 @@ def series(*temperatures: float) -> list[TimeStep]:
 
 
 async def set_up_basins(
-    hass: HomeAssistant, *basins: str, wait_for_retrieval: bool = True
+    hass: HomeAssistant,
+    *basins: str,
+    title: str | None = None,
+    wait_for_retrieval: bool = True,
 ) -> MockConfigEntry:
     """Set up an entry with the given configured basins."""
     entry = MockConfigEntry(
@@ -43,7 +47,7 @@ async def set_up_basins(
             ConfigSubentryData(
                 data={"basin": basin},
                 subentry_type="basin",
-                title=basin.title(),
+                title=title or basin_name(basin),
                 unique_id=basin,
             )
             for basin in basins
@@ -79,7 +83,7 @@ async def test_uc_001_ac3_sensor_is_unavailable_before_first_retrieval(
 
         state = get_state(hass)
         assert state.state == STATE_UNAVAILABLE
-        assert state.name == "Upperzurich Water temperature"
+        assert state.name == "Lake Zurich – Upper Lake Water temperature"
         assert state.attributes["device_class"] == "temperature"
 
         assert await hass.config_entries.async_unload(entry.entry_id)
@@ -231,7 +235,8 @@ async def test_adr_005_failing_basin_does_not_affect_others(
         entry = await set_up_basins(hass, "aegeri", "upperzurich")
 
     assert entry.state is ConfigEntryState.LOADED
-    assert get_state(hass, "sensor.aegeri_water_temperature").state == STATE_UNAVAILABLE
+    aegeri = get_state(hass, "sensor.lake_aegeri_water_temperature")
+    assert aegeri.state == STATE_UNAVAILABLE
     assert float(get_state(hass).state) == 6.0
 
 

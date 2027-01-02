@@ -111,11 +111,12 @@ Releasable state: version 0.1.0, installed through HACS as a custom repository o
 ## Milestone 2: HACS default store
 Releasable state: version 0.2.0 with English basin names, submitted to the HACS default store.
 
-### [ ] STEP-12: Basin names data file
+### [x] STEP-12: Basin names data file
 - **Goal:** Known basins are shown with their English name.
 - **Covers:** UC-001 (main, AC2 names part), UC-003 (A1), FR-012, ADR-004
 - **Depends on:** STEP-04
 - **Done when:** The data file is generated once from the English names of the Alplakes website list plus hand-written names for the 12 split basins; tests for UC-001-AC2 and UC-003-AC3 and a format and uniqueness test pass; DoD met.
+- **Notes:** The data file is a dictionary in `basin_names.py` with names for all 132 basins offered on 2027-01-02. Decision made by the owner: a stored title is replaced by the basin name at setup only if it still is the readable identifier, so titles chosen by the user stay. If a basin name is corrected later, only the device name follows, not the stored title.
 
 ### [ ] STEP-13: Store readiness and release 0.2.0
 - **Goal:** The repository meets the current HACS default store requirements.
@@ -209,7 +210,7 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-03: the basin list took 9 s to load (about 200 KB, one measurement on 2026-12-27). STEP-04 should consider this wait in the config flow; the request timeout is 30 s.
 - STEP-14: in `/workspace` (virtiofs mount), `git ls-files` sometimes returned nothing with exit code 0, so `pre-commit run --all-files` reported success without checking any file. It did not happen in a clone on ext4; the cause is not confirmed. Both Betterleaks hooks use `always_run` for this reason. If all other hooks show "no files to check", run them again.
 - STEP-14: the general hooks (private keys, file syntax, whitespace) run locally only; CI runs the secret scan, ruff, mypy and pytest.
-- STEP-04: Home Assistant stores the subentry title when a basin is added. Basins added before STEP-12 therefore keep the readable identifier as their title in the integration page, while the device name follows the data file. STEP-12 must decide whether to update existing titles.
+- STEP-04: Home Assistant stores the subentry title when a basin is added. Basins added before STEP-12 therefore keep the readable identifier as their title in the integration page, while the device name follows the data file. STEP-12 must decide whether to update existing titles. Result: STEP-12 updates titles that still are the readable identifier.
 - STEP-04: on the same virtiofs mount, `git diff` also sometimes returned nothing despite changes. `pre-commit run --all-files` then reports "files were modified by this hook" for hooks that change nothing. All hooks passed in a copy on a local file system.
 - STEP-04: NFR-003 forbids another request within 1 hour after an HTTP 429, but FR-011 and UC-001 E1 let the user try again in the dialog, also after a 429. The dialog sends the basin list request again at once. Result: spec v0.6 exempts the basin list from NFR-003; STEP-07 limits model series requests only.
 - STEP-07: ADR-005 states that the 3-hour interval alone keeps the 1-hour pause after an HTTP 429. That does not hold for an entry reload, which retrieves at once. The request cap therefore also keeps the pause; the decision in ADR-005 is unchanged.
@@ -217,6 +218,7 @@ FR-002, FR-013 and NFR-004 are deprecated and not planned.
 - STEP-07: a basin added within 1 hour after an HTTP 429 shows its first value only after about 3 h, because its first request is refused and the next one follows at the regular interval. NFR-003 would allow that first request.
 - STEP-10: adding or removing a basin reloads the entry (ADR-001), so the sensors of all other basins are unavailable for a moment before they show their value again. An automation with a numeric threshold (UC-003) may trigger again because of this. Decide whether UC-004-AC3 allows it; avoiding it needs a new ADR, because ADR-001 requires the reload.
 - STEP-11: since Home Assistant 2026.11, HACS is built in as the Marketplace (https://hacs.xyz/docs/marketplace/). `hacs/default`, `hacs.json` and the HACS action stay in use. The spec (NFR-001, NFR-002), ADR-007 and STEP-13 only mention HACS; check the wording and the Marketplace publishing rules before STEP-13.
+- STEP-12: ADR-004 speaks of 12 split basins without an entry in the website list. Only 10 of them are split basins. `aegeri` is listed there under the key `ageri`, and `steinsee` is a lake of its own that is missing from the list. The decision in ADR-004 is unchanged.
 
 ## Changelog
 | Version | Date | Change |

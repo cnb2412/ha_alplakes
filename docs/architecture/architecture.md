@@ -1,6 +1,6 @@
 # Architecture: HA Alplakes
 
-Status: Draft | Version: 0.5 | Date: 2027-01-01 | Spec version: 0.6
+Status: Draft | Version: 0.6 | Date: 2027-01-02 | Spec version: 0.6
 
 ## 1. Context and scope
 HA Alplakes is a Home Assistant custom integration, installed through HACS. It runs inside the user's Home Assistant instance and talks to one external system, the Alplakes API. There is no backend, and the integration stores no data outside Home Assistant.
@@ -54,7 +54,7 @@ flowchart TB
 
 | Component | Responsibility | Implements | ADRs |
 |-----------|----------------|------------|------|
-| Setup / unload | Sets up one coordinator and sensor per subentry. Reloads the entry when a subentry is added or removed, and stops the coordinators on unload. | FR-006, FR-007, FR-014, UC-001, UC-004 | ADR-001, ADR-005 |
+| Setup / unload | Sets up one coordinator and sensor per subentry. Reloads the entry when a subentry is added or removed, and stops the coordinators on unload. Replaces a stored basin title that still is the readable identifier by the basin name. | FR-006, FR-007, FR-012, FR-014, UC-001, UC-004 | ADR-001, ADR-005 |
 | Config flow and basin subentry flow | Creates the single entry together with the first basin, then adds further basins. Lists the basins without research variants and with their names. Rejects duplicates. Shows an error and creates nothing when Alplakes is unreachable. | FR-001, FR-006, FR-011, FR-012, UC-001 | ADR-001, ADR-004 |
 | Basin names data file | Maps a basin identifier to its English name, with a readable fallback for unknown basins. | FR-012 | ADR-004 |
 | Alplakes client | Two calls: the basin list (`1d/metadata`) and the top-layer series (`1d/point`, depth 0, window from 6 h ago to an open end). Sets the User-Agent and a timeout, and maps failures to four error kinds: unreachable, rate-limited, basin unknown, invalid data. Asks the request cap before each series request; a refused request is a failure of its own kind. | FR-004, FR-008, FR-011, FR-012, NFR-005 | ADR-003 |
@@ -169,3 +169,4 @@ There is no hosting. Users install the integration through HACS from the public 
 | 0.3 | 2027-01-01 | Requests for the basin list are exempt from NFR-003 (spec v0.6) |
 | 0.4 | 2027-01-01 | The request cap also keeps the 1-hour pause after HTTP 429, because an entry reload retrieves at once (STEP-07) |
 | 0.5 | 2027-01-01 | The last series of a basin survives entry reloads, so that they do not end the bridging (FR-008, STEP-09) |
+| 0.6 | 2027-01-02 | The setup gives basins added before they had a name their basin name as title (FR-012, STEP-12) |

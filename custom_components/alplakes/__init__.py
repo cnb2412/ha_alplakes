@@ -1,8 +1,9 @@
 """The Alplakes integration."""
 
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
+from .basin_names import basin_name, readable_identifier
 from .const import CONF_BASIN, SUBENTRY_TYPE_BASIN
 from .coordinator import (
     AlplakesConfigEntry,
@@ -15,6 +16,8 @@ PLATFORMS = [Platform.SENSOR]
 
 async def async_setup_entry(hass: HomeAssistant, entry: AlplakesConfigEntry) -> bool:
     """Set up Alplakes from a config entry."""
+    # Before the update listener is added, because a new title would reload the entry.
+    _async_update_titles(hass, entry)
     basins = {
         subentry.subentry_id: subentry.data[CONF_BASIN]
         for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_BASIN)
@@ -35,6 +38,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: AlplakesConfigEntry) -> 
             hass, coordinator.async_refresh(), f"{coordinator.name} first refresh"
         )
     return True
+
+
+@callback
+def _async_update_titles(hass: HomeAssistant, entry: AlplakesConfigEntry) -> None:
+    """Give basins that were added before they had a name their basin name (FR-012).
+
+    Home Assistant stores the title when a basin is added. Any title other than the
+    readable identifier stays, because the user may have chosen it.
+    """
+    for subentry in entry.get_subentries_of_type(SUBENTRY_TYPE_BASIN):
+        basin = subentry.data[CONF_BASIN]
+        if subentry.title == readable_identifier(basin):
+            hass.config_entries.async_update_subentry(
+                entry, subentry, title=basin_name(basin)
+            )
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AlplakesConfigEntry) -> bool:
