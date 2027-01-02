@@ -36,7 +36,7 @@ You need Home Assistant 2026.10.0 or newer. The integration is not in the HACS c
 2. Select your first basin. Loading the list can take several seconds.
 3. To add another basin, open the **Alplakes** integration and select **Add basin**.
 
-If Alplakes is unreachable, the dialog says so and you can try again. Basins are currently shown by a readable form of their Alplakes identifier, for example "Upperzurich".
+If Alplakes is unreachable, the dialog says so and you can try again. Basins are shown with their English name, for example "Lake Zurich – Upper Lake". A basin that is new in Alplakes appears with a readable form of its Alplakes identifier until a release adds its name.
 
 ## The sensor
 

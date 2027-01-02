@@ -96,7 +96,7 @@ async def test_uc_001_ac1_add_integration_with_first_basin(
     [subentry] = entry.subentries.values()
     assert subentry.subentry_type == "basin"
     assert subentry.data == {"basin": "upperzurich"}
-    assert subentry.title == "Upperzurich"
+    assert subentry.title == "Lake Zurich – Upper Lake"
     [state] = hass.states.async_all()
     assert state.domain == "sensor"
     assert state.attributes["unit_of_measurement"] == UnitOfTemperature.CELSIUS
@@ -141,10 +141,10 @@ async def test_uc_001_ac5_add_further_basin(
         assert state.state == STATE_UNAVAILABLE
 
 
-async def test_uc_001_ac6_unknown_basins_are_readable_and_selectable(
+async def test_uc_001_ac2_ac6_basins_are_named_and_selectable(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """UC-001-AC6, UC-001-AC2 (partly), FR-012: readable, no research variants."""
+    """UC-001-AC2, UC-001-AC6, FR-012: basin names, no research variants."""
     metadata = [{"model": "simstrat", "lakes": [*METADATA[0]["lakes"]]}]
     metadata[0]["lakes"].append({"name": "new_lake"})
     aioclient_mock.get(METADATA_URL, json=metadata)
@@ -155,10 +155,10 @@ async def test_uc_001_ac6_unknown_basins_are_readable_and_selectable(
 
     for form in (entry_form, subentry_form):
         assert offered_basins(form) == [
-            ("aegeri", "Aegeri"),
-            ("lucerneurnersee", "Lucerneurnersee"),
+            ("aegeri", "Lake Aegeri"),
+            ("lucerneurnersee", "Lake Lucerne – Urnersee"),
+            ("upperzurich", "Lake Zurich – Upper Lake"),
             ("new_lake", "New Lake"),
-            ("upperzurich", "Upperzurich"),
         ]
     [subentry] = entry.subentries.values()
     assert subentry.title == "New Lake"
